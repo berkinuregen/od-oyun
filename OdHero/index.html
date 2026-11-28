@@ -308,31 +308,10 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pause
 addEventListener('resize', resize);
 
 // ------------------------------------------------------------ şarkıya özel sürprizler (Eminönü: baştaki miyav)
-const EVENTS = { eminonu: [{ t: -0.05, d: 1.7, kind: 'cat' }] };
-let catTex = null;
-function buildCat() { // pastel boya çizimli turuncu tekir kedi + 'MİYAV!' balonu
-  const S = 260, c = document.createElement('canvas'); c.width = S * 2; c.height = S * 2; const k = c.getContext('2d'); k.scale(2, 2); const r = rng(5);
-  const ink = (f) => { k.strokeStyle = DARK; k.lineWidth = 5; k.lineJoin = k.lineCap = 'round'; f(); k.stroke(); };
-  // body
-  k.fillStyle = '#ffa94d'; k.beginPath(); k.ellipse(130, 215, 78, 50, 0, Math.PI, 0); k.lineTo(208, 260); k.lineTo(52, 260); k.closePath(); k.fill(); ink(() => { k.beginPath(); k.ellipse(130, 215, 78, 50, 0, Math.PI, 0); });
-  // ears
-  for (const sx of [-1, 1]) { k.beginPath(); k.moveTo(130 + sx * 30, 92); k.lineTo(130 + sx * 62, 40); k.lineTo(130 + sx * 70, 108); k.closePath(); k.fillStyle = '#ffa94d'; k.fill(); ink(() => { k.beginPath(); k.moveTo(130 + sx * 30, 92); k.lineTo(130 + sx * 62, 40); k.lineTo(130 + sx * 70, 108); });
-    k.beginPath(); k.moveTo(130 + sx * 40, 92); k.lineTo(130 + sx * 60, 58); k.lineTo(130 + sx * 63, 98); k.closePath(); k.fillStyle = '#ff8fb8'; k.fill(); }
-  // head
-  k.beginPath(); k.ellipse(130, 135, 74, 60, 0, 0, Math.PI * 2); k.fillStyle = '#ffa94d'; k.fill();
-  k.save(); k.beginPath(); k.ellipse(130, 135, 74, 60, 0, 0, Math.PI * 2); k.clip(); for (let x = -40; x < 300; x += 9) crayonLine(k, [[x, 200], [x + 70, 70]], 3, 'rgba(255,255,255,.25)', r);
-  for (const [x, y] of [[112, 82], [130, 78], [148, 82]]) crayonLine(k, [[x, y], [x + (x - 130) * .1, y + 22]], 5, '#e06f12', r); k.restore();
-  ink(() => { k.beginPath(); k.ellipse(130, 135, 74, 60, 0, 0, Math.PI * 2); });
-  // eyes (happy arcs), nose, mouth, cheeks
-  k.lineWidth = 5; k.strokeStyle = DARK; for (const sx of [-1, 1]) { k.beginPath(); k.arc(130 + sx * 28, 132, 11, Math.PI * 1.1, Math.PI * 1.9); k.stroke(); }
-  k.fillStyle = '#ff5f8a'; k.beginPath(); k.moveTo(122, 150); k.lineTo(138, 150); k.lineTo(130, 159); k.closePath(); k.fill();
-  k.beginPath(); k.moveTo(130, 159); k.quadraticCurveTo(122, 172, 112, 164); k.moveTo(130, 159); k.quadraticCurveTo(138, 172, 148, 164); k.lineWidth = 4; k.stroke();
-  k.fillStyle = 'rgba(255,95,138,.45)'; for (const sx of [-1, 1]) { k.beginPath(); k.ellipse(130 + sx * 48, 158, 12, 7, 0, 0, 7); k.fill(); }
-  k.lineWidth = 3; for (const sx of [-1, 1]) for (const dy of [-6, 4]) { k.beginPath(); k.moveTo(130 + sx * 58, 152 + dy); k.lineTo(130 + sx * 98, 146 + dy * 1.8); k.stroke(); }
-  // paws on the edge
-  for (const sx of [-1, 1]) { k.beginPath(); k.ellipse(130 + sx * 38, 250, 22, 14, 0, 0, 7); k.fillStyle = '#ffd1a3'; k.fill(); ink(() => { k.beginPath(); k.ellipse(130 + sx * 38, 250, 22, 14, 0, 0, 7); }); }
-  catTex = c;
-}
+// "Kadıköy'deki martılar kediler gibi miyavlar" — 'miyavlar' 53.2 sn'de (Whisper kelime zamanı), hemen ardından gerçek miyav sesi
+const EVENTS = { eminonu: [{ t: 53.2, d: 2.5, kind: 'cat' }] };
+// kedi.png: "A white kitten" — Firman MPH, Wikimedia Commons, CC0 (kafa kesilip pembe sticker kenarı eklendi)
+const catTex = new Image(); catTex.src = 'kedi.png';
 // ------------------------------------------------------------ perspective + colour helpers
 const SMIN = .56, TOUCH = matchMedia('(pointer: coarse)').matches;
 let an = null, fbuf = null, eAvg = .3, beatP = 0, lastBeat = 0;
@@ -413,10 +392,10 @@ function frame2(nowMs) {
       g.translate(Math.min(Math.max(p.x, hw), W - hw), p.y - p.t * 25); g.rotate(-.06); g.scale(s, s); g.textAlign = 'center'; g.lineWidth = 5; g.strokeStyle = DARK; g.strokeText(p.txt, 0, 0); g.fillStyle = p.col; g.fillText(p.txt, 0, 0);
       if (p.sub) { g.font = `700 ${Math.round(laneW * .12)}px Manrope, sans-serif`; g.fillStyle = 'rgba(255,255,255,.8)'; g.fillText(p.sub, 0, laneW * .17); } g.restore(); }
     pops = pops.filter(p => p.t < .6);
-    for (const ev of EVENTS[songId] || []) { const k = (now - ev.t) / ev.d; if (k < 0 || k > 1 || ev.kind !== 'cat' || !catTex) continue;
+    for (const ev of EVENTS[songId] || []) { const k = (now - ev.t) / ev.d; if (k < 0 || k > 1 || ev.kind !== 'cat' || !catTex.complete || !catTex.naturalWidth) continue;
       const inK = Math.min(1, k / .18), outK = Math.min(1, (1 - k) / .18), e = Math.min(inK, outK), ease = 1 - Math.pow(1 - e, 3), bounce = Math.sin(Math.min(1, k / .3) * Math.PI) * .12;
       const sz = Math.min(laneW * 1.8, 210), cxx = x0 + fieldW - sz * .55, cy = H * .3 + (1 - ease) * sz * 1.4;
-      g.save(); g.translate(cxx, cy); g.rotate(-.12 + Math.sin(now * 9) * .04); g.scale(1 + bounce, 1 - bounce * .6); g.globalAlpha = ease; g.drawImage(catTex, -sz / 2, -sz / 2, sz, sz);
+      g.save(); g.translate(cxx, cy); g.rotate(-.12 + Math.sin(now * 9) * .04); g.scale(1 + bounce, 1 - bounce * .6); g.globalAlpha = ease; const ch = sz * catTex.naturalHeight / catTex.naturalWidth; g.drawImage(catTex, -sz / 2, -ch / 2, sz, ch);
       // speech bubble
       const bx = -sz * .38, by = -sz * .7; g.fillStyle = '#fff'; g.strokeStyle = DARK; g.lineWidth = 4; roundRect(g, bx - sz * .42, by - sz * .17, sz * .84, sz * .34, sz * .12); g.fill(); g.stroke();
       g.beginPath(); g.moveTo(bx + sz * .12, by + sz * .15); g.lineTo(bx + sz * .3, by + sz * .3); g.lineTo(bx + sz * .28, by + sz * .15); g.closePath(); g.fill(); g.stroke();
@@ -467,7 +446,7 @@ $('calClose').onclick = () => show('set');
 $('go').onclick = start; $('again').onclick = start; $('restart').onclick = () => { stopSrc(); start(); };
 $('resume').onclick = resume; $('pauseBtn').onclick = pause;
 $('toMenu').onclick = $('endMenu').onclick = () => { stopSrc(); state = 'menu'; $('pauseBtn').classList.add('hide'); show('menu'); };
-if (location.hash.includes('qa')) window.__odhDbg = { gains: () => [gI.gain.value, gV.gain.value], finish: c => finish(c), errs: a => { errs = a; }, pause: () => pause(), resume: () => resume() };
+if (location.hash.includes('qa')) window.__odhDbg = { seek: t => { stopSrc(); for (const n of notes) if (n.t < t - 1.5) { n.judged = n.done = true; n.res = 'p'; } pausedAt = t; state = 'pause'; resume(); }, gains: () => [gI.gain.value, gV.gain.value], finish: c => finish(c), errs: a => { errs = a; }, pause: () => pause(), resume: () => resume() };
 if (location.hash.includes('qa')) window.__odh = () => ({ song: songId, state, score, combo, maxCombo, health, cnt, now: songTime(), notes: notes.length, diff });
 // ------------------------------------------------------------ leaderboard (Supabase: public.odhero_scores)
 let lastRun = null;
@@ -500,7 +479,7 @@ async function lbSave() {
 $('saveBtn').onclick = lbSave; $('nm').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') lbSave(); });
 $('lbBtn').onclick = lbShow; $('lbClose').onclick = () => show(state === 'end' ? 'end' : 'menu'); $('lbSong').onchange = lbLoad; $('lbDiff').onchange = lbLoad;
 
-resize(); buildCat(); songsUI(); bestUI(); selectSong(songId); requestAnimationFrame(frame);
+resize(); songsUI(); bestUI(); selectSong(songId); requestAnimationFrame(frame);
 
 </script>
 </body></html>
