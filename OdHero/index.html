@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#140a16">
-<title>OD Hero — Burdayım</title>
+<title>OD Hero — OD Band ritim oyunu</title>
 <meta name="description" content="OD Band ritim oyunu: Burdayım'ın ritmine dokun, uzun notaları basılı tut.">
 <meta property="og:type" content="website"><meta property="og:url" content="https://odband.love/OdHero/">
 <meta property="og:title" content="OD Hero — Burdayım"><meta property="og:description" content="OD Band'in Burdayım şarkısıyla ritim oyunu. Ritme dokun!">
@@ -14,13 +14,15 @@
 @font-face { font-family: Anton; src: url(../julfoa6ba8/assets/Anton-Regular.ttf); font-display: swap; }
 @font-face { font-family: Manrope; src: url(../julfoa6ba8/assets/Manrope.ttf); font-display: swap; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; height: 100%; background: #140a16; color: #fff; font-family: Manrope, system-ui, sans-serif; overflow: hidden; overscroll-behavior: none; }
+html, body { margin: 0; height: 100%; background: #140a16; color: #fff; font-family: Manrope, system-ui, sans-serif; overflow: hidden; overscroll-behavior: none;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input { -webkit-user-select: text; user-select: text; }
 canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
-.ov { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center;
+.ov { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 22px; text-align: center; overflow-y: auto; justify-content: safe center;
   background: radial-gradient(120% 80% at 50% 30%, rgba(60,20,70,.55), rgba(20,10,22,.94)); z-index: 5; }
 .hide { display: none !important; }
-.logo { width: min(52vw, 220px); filter: drop-shadow(0 6px 18px rgba(0,0,0,.5)); }
-h1 { font-family: Anton, Impact, sans-serif; font-weight: 400; font-size: clamp(54px, 15vw, 96px); line-height: .9; margin: 0; letter-spacing: 1px;
+.logo { width: min(34vw, 150px); filter: drop-shadow(0 6px 18px rgba(0,0,0,.5)); }
+h1 { font-family: Anton, Impact, sans-serif; font-weight: 400; font-size: clamp(46px, 12vw, 84px); line-height: .9; margin: 0; letter-spacing: 1px;
   color: #ffd23f; text-shadow: 4px 4px 0 #ff3d9a, 8px 8px 0 rgba(0,0,0,.35); transform: rotate(-3deg); }
 .song { font-size: 15px; opacity: .85; margin-top: -2px; }
 .song b { color: #ffd23f; }
@@ -47,6 +49,24 @@ h1 { font-family: Anton, Impact, sans-serif; font-weight: 400; font-size: clamp(
 #pauseBtn { position: fixed; top: max(12px, env(safe-area-inset-top)); right: 12px; z-index: 4; width: 44px; height: 44px; border-radius: 14px; border: 0;
   background: rgba(255,255,255,.12); color: #fff; font-size: 18px; cursor: pointer; }
 #load { font-size: 13px; opacity: .7; min-height: 18px; }
+.songs { display: flex; flex-direction: column; gap: 6px; width: min(92vw, 360px); }
+.songs button { display: flex; align-items: center; gap: 10px; font: 700 15px Manrope, sans-serif; color: #fff; text-align: left; background: rgba(255,255,255,.07);
+  border: 2px solid transparent; border-radius: 12px; padding: 8px 12px; cursor: pointer; }
+.songs button .n { flex: 1; } .songs button .d { font-weight: 500; font-size: 12px; opacity: .6; } .songs button .s { font-size: 11px; color: #ffd23f; font-weight: 700; }
+.songs button.on { border-color: #ffd23f; background: rgba(255,210,63,.14); }
+.songs button i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+input.nm { font: 700 16px Manrope, sans-serif; color: #140a16; background: #fff; border: 0; border-radius: 12px; padding: 10px 12px; width: 170px; }
+ol.lbl { list-style: none; margin: 0; padding: 0; width: min(92vw, 360px); max-height: 46vh; overflow-y: auto; text-align: left; }
+ol.lbl li { display: flex; gap: 10px; align-items: center; padding: 7px 10px; border-radius: 10px; font-size: 14px; }
+ol.lbl li:nth-child(odd) { background: rgba(255,255,255,.05); }
+ol.lbl li b { width: 26px; font-family: Anton, Impact, sans-serif; font-weight: 400; color: #ffd23f; }
+ol.lbl li span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } ol.lbl li em { font-style: normal; opacity: .55; font-size: 12px; }
+ol.lbl li.me { background: rgba(123,220,58,.22); }
+ol.lbl li.empty { justify-content: center; opacity: .6; }
+.lbsel { font-size: 13px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; }
+.lbsel select { font: 700 14px Manrope, sans-serif; border-radius: 10px; padding: 7px 8px; border: 0; }
+@media (max-height: 700px) { .logo { width: 96px; } .how { font-size: 12px; } #menu { gap: 9px; } }
+@media (max-height: 600px) { .logo { display: none; } .songs button { padding: 6px 12px; } }
 .credit { position: fixed; bottom: max(10px, env(safe-area-inset-bottom)); font-size: 11px; opacity: .45; }
 </style></head>
 <body>
@@ -56,7 +76,7 @@ h1 { font-family: Anton, Impact, sans-serif; font-weight: 400; font-size: clamp(
 <div id="menu" class="ov">
   <img class="logo" src="../julfoa6ba8/assets/logo_red.png" alt="OD Band">
   <h1>OD HERO</h1>
-  <div class="song">♪ OD Band — <b>Burdayım</b></div>
+  <div class="songs" id="songs"></div>
   <div class="seg" id="diff">
     <button data-d="kolay">Kolay</button><button data-d="normal" class="on">Normal</button><button data-d="zor">Zor</button>
   </div>
@@ -65,7 +85,14 @@ h1 { font-family: Anton, Impact, sans-serif; font-weight: 400; font-size: clamp(
   <div id="load">Şarkı yükleniyor…</div>
   <div class="how">Karolar alttaki çizgiye gelince <b>dokun</b>. Uzun karolara <b>basılı tut</b>.<br>Bilgisayarda: <b>D F J K</b> tuşları.</div>
   <div class="set">Ses gecikmesi <input id="lat" type="range" min="-200" max="200" step="10"> <span id="latV"></span></div>
-  <div class="row"><a class="small" href="../julfoa6ba8/">Koşu oyununu oyna →</a></div>
+  <div class="row"><button class="small" id="lbBtn">🏆 Skor tablosu</button><a class="small" href="../julfoa6ba8/">Koşu oyununu oyna →</a></div>
+</div>
+
+<div id="lb" class="ov hide">
+  <h1 style="font-size:54px">SKORLAR</h1>
+  <div class="lbsel"><select id="lbSong"></select><select id="lbDiff"><option value="kolay">Kolay</option><option value="normal">Normal</option><option value="zor">Zor</option></select></div>
+  <ol class="lbl" id="lbList"></ol>
+  <div class="row"><button class="small" id="lbClose">Kapat</button></div>
 </div>
 
 <div id="pause" class="ov hide">
@@ -83,6 +110,9 @@ h1 { font-family: Anton, Impact, sans-serif; font-weight: 400; font-size: clamp(
     <div>Mükemmel<b id="sP">0</b></div><div>İyi<b id="sG">0</b></div><div>Kaçan<b id="sM">0</b></div>
     <div>İsabet<b id="sA">0%</b></div><div>En uzun kombo<b id="sC">0</b></div><div>Zorluk<b id="sD">-</b></div>
   </div>
+  <div class="row" id="saveBox"><input class="nm" id="nm" maxlength="16" placeholder="Adın" autocomplete="nickname"><button class="small" id="saveBtn">SKORU KAYDET</button></div>
+  <div id="saveMsg" class="best"></div>
+  <ol class="lbl" id="endLb" style="max-height:24vh"></ol>
   <div class="row"><button class="big" id="again">TEKRAR</button></div>
   <div class="row"><button class="small" id="endMenu">Menü</button><a class="small" href="../julfoa6ba8/">Koşu oyununu oyna →</a></div>
 </div>
@@ -96,6 +126,15 @@ const TRAVEL = { kolay: 1.9, normal: 1.55, zor: 1.25 }, DRAIN = { kolay: .05, no
 const AUTO = location.hash.includes('auto'); // QA: otomatik oynatıcı
 const WIN_P = .065, WIN_G = .13, WIN_MISS = .16;
 let W = 0, H = 0, DPR = 1, laneW = 0, hitY = 0, x0 = 0, fieldW = 0;
+const SONGS = [
+  { id: 'burdayim', title: 'Burdayım', audio: '../julfoa6ba8/audio/burdayim.mp3', lyrics: '../julfoa6ba8/assets/burdayim_sozler.json', col: '#ff3d9a' },
+  { id: 'ask-icinden', title: 'Aşk İçinden', audio: 'audio/ask-icinden.mp3', col: '#ffd23f' },
+  { id: 'eminonu', title: 'Eminönü', audio: 'audio/eminonu.mp3', col: '#3ec6ff' },
+  { id: 'izlerim', title: 'İzlerim', audio: 'audio/izlerim.mp3', col: '#7bdc3a' },
+  { id: 'kanada', title: 'Kanada', audio: 'audio/kanada.mp3', col: '#9a6bff' },
+];
+const LB = { url: 'https://qmavlkuhxapntdgqikia.supabase.co', key: 'sb_publishable_CMbG9Qpc9A7xdGIxvAugyg_xmPdJp-A' }; // yalnız okuma + ekleme (RLS)
+const CACHE = {}; let songId = localStorage.getItem('odh_song') || 'burdayim'; if (!SONGS.some(x => x.id === songId)) songId = 'burdayim';
 let diff = localStorage.getItem('odh_diff') || 'normal', userLat = +(localStorage.getItem('odh_lat') || 0);
 let chart = null, lyrics = [], ctx = null, buffer = null, src = null, t0 = 0, pausedAt = 0;
 let state = 'menu', notes = [], ni = 0, score = 0, combo = 0, maxCombo = 0, health = 1, cnt = { p: 0, g: 0, m: 0 }, parts = [], pops = [], press = [0, 0, 0, 0], lanePtr = {};
@@ -104,7 +143,7 @@ let bgTex = null, tileTex = [], hatchPat = [], lastBeatFlash = 0;
 // ------------------------------------------------------------ layout + pre-rendered crayon textures
 function resize() {
   DPR = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; g.setTransform(DPR, 0, 0, DPR, 0, 0);
-  fieldW = Math.min(W, H * .62, 520); x0 = (W - fieldW) / 2; laneW = fieldW / 4; hitY = H * .82; buildTextures();
+  fieldW = Math.min(W, H * .66, 560); x0 = (W - fieldW) / 2; laneW = fieldW / 4; hitY = H * .84; buildTextures();
 }
 function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 function crayonLine(c, pts, w, col, r, A = 1) { c.strokeStyle = col; c.lineCap = 'round'; c.lineJoin = 'round';
@@ -122,8 +161,8 @@ function buildTextures() {
     crayonLine(b, pts, 5, col, r, .16); }
   b.globalAlpha = 1;
   // tile textures per lane colour
-  const th = Math.round(laneW * .62);
-  tileTex = COLORS.map((col, i) => { const t = document.createElement('canvas'); t.width = (laneW - 8) * DPR; t.height = th * DPR; const c = t.getContext('2d'); c.scale(DPR, DPR); drawTile(c, laneW - 8, th, col, rng(31 + i)); return t; });
+  const th = Math.round(laneW * .92);
+  tileTex = COLORS.map((col, i) => { const t = document.createElement('canvas'); t.width = (laneW - 4) * DPR; t.height = th * DPR; const c = t.getContext('2d'); c.scale(DPR, DPR); drawTile(c, laneW - 4, th, col, rng(31 + i)); return t; });
   hatchPat = COLORS.map((col, i) => { const t = document.createElement('canvas'); t.width = 64 * DPR; t.height = 64 * DPR; const c = t.getContext('2d'); c.scale(DPR, DPR);
     c.fillStyle = col; c.globalAlpha = .55; c.fillRect(0, 0, 64, 64); c.globalAlpha = 1; const r2 = rng(90 + i);
     for (let k = -64; k < 128; k += 9) crayonLine(c, [[k, 0], [k + 64, 64]], 3.2, 'rgba(255,255,255,.35)', r2);
@@ -141,18 +180,32 @@ function drawTile(c, w, h, col, r) {
 function roundRect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 
 // ------------------------------------------------------------ loading
-async function load() {
-  try {
-    const [cj, lj, ab] = await Promise.all([fetch('chart_burdayim.json').then(r => r.json()), fetch('../julfoa6ba8/assets/burdayim_sozler.json').then(r => r.json()).catch(() => []),
-      fetch('../julfoa6ba8/audio/burdayim.mp3').then(r => r.arrayBuffer())]);
-    chart = cj; lyrics = lj; ctx = new (window.AudioContext || window.webkitAudioContext)(); buffer = await ctx.decodeAudioData(ab);
-    $('load').textContent = ''; $('go').disabled = false;
-  } catch (e) { $('load').textContent = 'Yüklenemedi, sayfayı yenile.'; console.error(e); }
+async function ensureSong(id) {
+  if (CACHE[id]?.buffer) return CACHE[id];
+  if (CACHE[id]?.p) return CACHE[id].p;
+  const S = SONGS.find(x => x.id === id), c = CACHE[id] = {};
+  c.p = (async () => {
+    if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const [cj, lj, ab] = await Promise.all([fetch(`chart_${id}.json`).then(r => r.json()), S.lyrics ? fetch(S.lyrics).then(r => r.json()).catch(() => []) : [], fetch(S.audio).then(r => r.arrayBuffer())]);
+    c.chart = cj; c.lyrics = lj; c.buffer = await new Promise((res, rej) => ctx.decodeAudioData(ab, res, rej)); return c; })();
+  return c.p;
 }
+async function selectSong(id) {
+  songId = id; localStorage.setItem('odh_song', id); songsUI(); bestUI(); $('go').disabled = true; $('load').textContent = 'Şarkı yükleniyor…';
+  try { await ensureSong(id); if (songId === id) { $('load').textContent = ''; $('go').disabled = false; songsUI(); } }
+  catch (e) { delete CACHE[id]; if (songId === id) $('load').textContent = 'Yüklenemedi, tekrar dene.'; console.error(e); }
+}
+const bestOf = id => +(localStorage.getItem(`odh_best_${id}_${diff}`) || (id === 'burdayim' ? localStorage.getItem('odh_best_' + diff) : 0) || 0);
+function songsUI() {
+  $('songs').innerHTML = SONGS.map(S => `<button data-id="${S.id}" class="${S.id === songId ? 'on' : ''}"><i style="background:${S.col}"></i><span class="n">${S.title} <span class="d">${CACHE[S.id]?.chart ? fmt(CACHE[S.id].chart.duration) : ''}</span></span>${bestOf(S.id) ? `<span class="s">★ ${bestOf(S.id).toLocaleString('tr-TR')}</span>` : ''}</button>`).join('');
+  $('songs').querySelectorAll('button').forEach(b => b.onclick = () => selectSong(b.dataset.id));
+}
+const fmt = t => `${Math.floor(t / 60)}:${String(Math.round(t % 60)).padStart(2, '0')}`;
 
 // ------------------------------------------------------------ game flow
 function songTime() { if (!ctx) return 0; if (state === 'pause') return pausedAt; return ctx.currentTime - t0 - (ctx.outputLatency || 0) - (ctx.baseLatency || 0) - userLat / 1000; }
 function start() {
+  const C = CACHE[songId]; if (!C?.buffer) return; chart = C.chart; lyrics = C.lyrics || []; buffer = C.buffer;
   notes = chart.notes[diff].map(([t, lane, d]) => ({ t, lane, d, judged: false, holding: false, done: false, res: '' }));
   ni = 0; score = 0; combo = 0; maxCombo = 0; health = 1; cnt = { p: 0, g: 0, m: 0 }; parts = []; pops = []; lanePtr = {}; press = [0, 0, 0, 0];
   ctx.resume(); playFrom(-2.2); state = 'play'; show(null); $('pauseBtn').classList.remove('hide');
@@ -171,11 +224,11 @@ function finish(cleared) {
   $('stars').innerHTML = [0, 1, 2].map(i => `<span class="${i < stars ? '' : 'off'}">★</span>`).join('');
   $('endScore').textContent = score.toLocaleString('tr-TR'); $('sP').textContent = cnt.p; $('sG').textContent = cnt.g; $('sM').textContent = cnt.m;
   $('sA').textContent = Math.round(acc * 100) + '%'; $('sC').textContent = maxCombo; $('sD').textContent = { kolay: 'Kolay', normal: 'Normal', zor: 'Zor' }[diff];
-  const key = 'odh_best_' + diff, best = +(localStorage.getItem(key) || 0); $('rec').textContent = '';
+  const key = `odh_best_${songId}_${diff}`, best = +(localStorage.getItem(key) || 0); $('rec').textContent = ''; lastRun = { score, acc: Math.round(acc * 100), cleared, song: songId, diff, saved: false };
   if (cleared && score > best) { localStorage.setItem(key, score); $('rec').textContent = best ? 'YENİ REKOR!' : ''; }
-  show('end'); bestUI();
+  show('end'); bestUI(); endLbUI();
 }
-function show(id) { ['menu', 'pause', 'end'].forEach(k => $(k).classList.toggle('hide', k !== id)); }
+function show(id) { ['menu', 'pause', 'end', 'lb'].forEach(k => $(k).classList.toggle('hide', k !== id)); }
 
 // ------------------------------------------------------------ judging
 const mult = () => 1 + Math.min(3, Math.floor(combo / 25));
@@ -206,7 +259,9 @@ function burst(lane, n) { const x = laneX(lane), y = hitY, col = COLORS[lane];
 function pop(txt, lane, col) { pops.push({ txt, x: Math.min(Math.max(laneX(lane), x0 + laneW * .62), x0 + fieldW - laneW * .62), y: hitY - laneW * .55, col, t: 0 }); }
 
 // ------------------------------------------------------------ input
-cv.addEventListener('pointerdown', e => { e.preventDefault(); const l = Math.floor((e.clientX - x0) / laneW); if (l >= 0 && l < 4) down(l, e.pointerId); });
+['contextmenu', 'selectstart', 'dragstart'].forEach(ev => document.addEventListener(ev, e => { if (e.target.tagName !== 'INPUT') e.preventDefault(); }));
+cv.addEventListener('touchstart', e => e.preventDefault(), { passive: false }); cv.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+cv.addEventListener('pointerdown', e => { try { cv.setPointerCapture(e.pointerId); } catch (_) { } e.preventDefault(); const l = Math.floor((e.clientX - x0) / laneW); if (l >= 0 && l < 4) down(l, e.pointerId); });
 ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => cv.addEventListener(ev, e => up(e.pointerId)));
 addEventListener('keydown', e => { if (e.repeat) return; const l = KEYS.indexOf(e.code); if (l >= 0) down(l, 'k' + l); if (e.code === 'Escape' || e.code === 'Space') { if (state === 'play') pause(); else if (state === 'pause') resume(); } });
 addEventListener('keyup', e => { const l = KEYS.indexOf(e.code); if (l >= 0) up('k' + l); });
@@ -231,21 +286,21 @@ function frame(nowMs) {
   for (let l = 0; l < 4; l++) { if (press[l]) { const gr = g.createLinearGradient(0, hitY, 0, hitY - H * .5); gr.addColorStop(0, COLORS[l] + '55'); gr.addColorStop(1, COLORS[l] + '00'); g.fillStyle = gr; g.fillRect(x0 + l * laneW, 0, laneW, hitY); } }
   g.strokeStyle = 'rgba(255,255,255,.08)'; g.lineWidth = 2; for (let l = 1; l < 4; l++) { g.beginPath(); g.moveTo(x0 + l * laneW, 0); g.lineTo(x0 + l * laneW, H); g.stroke(); }
   if (chart && state !== 'menu') {
-    const k = (now - chart.beat0) * chart.bpm / 60, ph = k - Math.floor(k), pulse = Math.max(0, 1 - ph * 4);
+    const k = chart.bpm ? (now - chart.beat0) * chart.bpm / 60 : 0, ph = k - Math.floor(k), pulse = chart.bpm ? Math.max(0, 1 - ph * 4) : 0;
     // hit line
     g.fillStyle = `rgba(255,255,255,${.25 + pulse * .35})`; g.fillRect(x0, hitY - 2, fieldW, 4);
     // notes
-    const th = laneW * .62;
+    const th = laneW * .92;
     for (let i = ni; i < notes.length; i++) { const n = notes[i]; if (n.t - now > TT * 1.05) break; if (n.done && !n.holding && n.res !== 'm') continue;
-      const yHead = hitY - (n.t - now) / TT * hitY, x = x0 + n.lane * laneW + 4;
+      const yHead = hitY - (n.t - now) / TT * hitY, x = x0 + n.lane * laneW + 2;
       if (n.d > 0) { const yTail = hitY - (n.t + n.d - now) / TT * hitY, top = yTail - th / 2, bot = n.holding ? hitY : yHead;
-        if (bot > top) { g.save(); g.globalAlpha = n.res === 'm' ? .3 : 1; g.fillStyle = hatchPat[n.lane]; roundRect(g, x + laneW * .2, top, laneW - 8 - laneW * .4, bot - top, 10); g.fill(); g.strokeStyle = DARK; g.lineWidth = 3; g.stroke(); g.restore(); }
-        if (!n.holding) { g.globalAlpha = n.res === 'm' ? .3 : 1; g.drawImage(tileTex[n.lane], x, yHead - th / 2, laneW - 8, th); g.globalAlpha = 1; }
-        else { g.drawImage(tileTex[n.lane], x, hitY - th / 2, laneW - 8, th); }
-      } else { if (n.res === 'm') g.globalAlpha = .3; g.drawImage(tileTex[n.lane], x, yHead - th / 2, laneW - 8, th); g.globalAlpha = 1; }
+        if (bot > top) { g.save(); g.globalAlpha = n.res === 'm' ? .3 : 1; g.fillStyle = hatchPat[n.lane]; roundRect(g, x + laneW * .16, top, laneW - 4 - laneW * .32, bot - top, 12); g.fill(); g.strokeStyle = DARK; g.lineWidth = 3; g.stroke(); g.restore(); }
+        if (!n.holding) { g.globalAlpha = n.res === 'm' ? .3 : 1; g.drawImage(tileTex[n.lane], x, yHead - th / 2, laneW - 4, th); g.globalAlpha = 1; }
+        else { g.drawImage(tileTex[n.lane], x, hitY - th / 2, laneW - 4, th); }
+      } else { if (n.res === 'm') g.globalAlpha = .3; g.drawImage(tileTex[n.lane], x, yHead - th / 2, laneW - 4, th); g.globalAlpha = 1; }
     }
     // pads
-    for (let l = 0; l < 4; l++) { const cx = laneX(l), r = laneW * .3 * (press[l] ? .9 : 1);
+    for (let l = 0; l < 4; l++) { const cx = laneX(l), r = laneW * .36 * (press[l] ? .9 : 1);
       g.beginPath(); g.arc(cx, hitY, r, 0, Math.PI * 2); g.fillStyle = press[l] ? COLORS[l] : 'rgba(255,255,255,.06)'; g.fill(); g.lineWidth = 4; g.strokeStyle = COLORS[l]; g.stroke(); }
     // particles: little crayon stars / spirals / dashes
     for (const p of parts) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 700 * dt; p.rot += dt * 6; const a = 1 - p.t / p.life; if (a <= 0) continue;
@@ -278,13 +333,45 @@ function frame(nowMs) {
 }
 
 // ------------------------------------------------------------ menu wiring
-function bestUI() { const b = +(localStorage.getItem('odh_best_' + diff) || 0); $('best').textContent = b ? `En iyi skorun: ${b.toLocaleString('tr-TR')}` : ''; }
-document.querySelectorAll('#diff button').forEach(b => { b.classList.toggle('on', b.dataset.d === diff); b.onclick = () => { diff = b.dataset.d; localStorage.setItem('odh_diff', diff); document.querySelectorAll('#diff button').forEach(x => x.classList.toggle('on', x === b)); bestUI(); }; });
+function bestUI() { const b = bestOf(songId); $('best').textContent = b ? `En iyi skorun: ${b.toLocaleString('tr-TR')}` : ''; }
+document.querySelectorAll('#diff button').forEach(b => { b.classList.toggle('on', b.dataset.d === diff); b.onclick = () => { diff = b.dataset.d; localStorage.setItem('odh_diff', diff); document.querySelectorAll('#diff button').forEach(x => x.classList.toggle('on', x === b)); bestUI(); songsUI(); }; });
 $('lat').value = userLat; $('latV').textContent = userLat + ' ms'; $('lat').oninput = e => { userLat = +e.target.value; $('latV').textContent = userLat + ' ms'; localStorage.setItem('odh_lat', userLat); };
 $('go').onclick = start; $('again').onclick = start; $('restart').onclick = () => { stopSrc(); start(); };
 $('resume').onclick = resume; $('pauseBtn').onclick = pause;
 $('toMenu').onclick = $('endMenu').onclick = () => { stopSrc(); state = 'menu'; $('pauseBtn').classList.add('hide'); show('menu'); };
-if (location.hash.includes('qa')) window.__odh = () => ({ state, score, combo, maxCombo, health, cnt, now: songTime(), notes: notes.length, diff });
-resize(); bestUI(); load(); requestAnimationFrame(frame);
+if (location.hash.includes('qa')) window.__odh = () => ({ song: songId, state, score, combo, maxCombo, health, cnt, now: songTime(), notes: notes.length, diff });
+// ------------------------------------------------------------ leaderboard (Supabase: public.odhero_scores)
+let lastRun = null;
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+async function lbFetch(song, d, limit = 20) {
+  const r = await fetch(`${LB.url}/rest/v1/odhero_scores?select=name,score,accuracy,created_at&song=eq.${encodeURIComponent(song)}&diff=eq.${d}&order=score.desc,created_at.asc&limit=${limit}`, { headers: { apikey: LB.key } });
+  if (!r.ok) throw new Error(r.status); return r.json();
+}
+function lbRender(el, rows, me) {
+  el.innerHTML = rows.length ? rows.map((r, i) => `<li class="${me && r.name === me.name && r.score === me.score ? 'me' : ''}"><b>${i + 1}</b><span>${esc(r.name)}</span><em>%${r.accuracy}</em>${r.score.toLocaleString('tr-TR')}</li>`).join('')
+    : '<li class="empty">Henüz skor yok — ilk sen ol!</li>';
+}
+function lbShow() { show('lb'); const ls = $('lbSong'); ls.innerHTML = SONGS.map(S => `<option value="${S.id}">${S.title}</option>`).join(''); ls.value = songId; $('lbDiff').value = diff; lbLoad(); }
+async function lbLoad() { const el = $('lbList'); el.innerHTML = '<li class="empty">Yükleniyor…</li>'; try { lbRender(el, await lbFetch($('lbSong').value, $('lbDiff').value), lastRun?.saved); } catch (e) { el.innerHTML = '<li class="empty">Skor tablosu şu an açılamadı.</li>'; } }
+async function endLbUI() {
+  const el = $('endLb'); $('saveMsg').textContent = ''; $('saveBox').classList.toggle('hide', !(lastRun.cleared && lastRun.score > 0)); $('saveBtn').disabled = false; $('saveBtn').textContent = 'SKORU KAYDET';
+  $('nm').value = localStorage.getItem('odh_name') || localStorage.getItem('od3_name') || ''; el.innerHTML = '';
+  try { lbRender(el, await lbFetch(songId, diff, 5)); } catch (e) { el.innerHTML = ''; }
+}
+async function lbSave() {
+  const name = $('nm').value.trim(); if (name.length < 2) { $('saveMsg').textContent = 'Adın en az 2 harf olmalı.'; return; }
+  localStorage.setItem('odh_name', name); $('saveBtn').disabled = true; $('saveMsg').textContent = 'Kaydediliyor…';
+  try {
+    const r = await fetch(`${LB.url}/rest/v1/odhero_scores`, { method: 'POST', headers: { apikey: LB.key, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+      body: JSON.stringify({ name, song: lastRun.song, diff: lastRun.diff, score: Math.min(lastRun.score, 5000000), accuracy: lastRun.acc }) });
+    if (!r.ok) throw new Error(r.status); lastRun.saved = { name, score: lastRun.score }; $('saveMsg').textContent = 'Kaydedildi ✓'; $('saveBtn').textContent = 'KAYDEDİLDİ ✓';
+    lbRender($('endLb'), await lbFetch(lastRun.song, lastRun.diff, 5), lastRun.saved);
+  } catch (e) { $('saveMsg').textContent = 'Kaydedilemedi, tekrar dene.'; $('saveBtn').disabled = false; }
+}
+$('saveBtn').onclick = lbSave; $('nm').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') lbSave(); });
+$('lbBtn').onclick = lbShow; $('lbClose').onclick = () => show(state === 'end' ? 'end' : 'menu'); $('lbSong').onchange = lbLoad; $('lbDiff').onchange = lbLoad;
+
+resize(); songsUI(); bestUI(); selectSong(songId); requestAnimationFrame(frame);
+
 </script>
 </body></html>
