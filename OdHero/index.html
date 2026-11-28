@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="tr"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#140a16">
+<title>OD Hero — Burdayım</title>
+<meta name="description" content="OD Band ritim oyunu: Burdayım'ın ritmine dokun, uzun notaları basılı tut.">
+<meta property="og:type" content="website"><meta property="og:url" content="https://odband.love/OdHero/">
+<meta property="og:title" content="OD Hero — Burdayım"><meta property="og:description" content="OD Band'in Burdayım şarkısıyla ritim oyunu. Ritme dokun!">
+<meta property="og:image" content="https://odband.love/julfoa6ba8/assets/og5.jpg">
+<link rel="icon" href="../julfoa6ba8/assets/icon.png">
+<style>
+@font-face { font-family: Anton; src: url(../julfoa6ba8/assets/Anton-Regular.ttf); font-display: swap; }
+@font-face { font-family: Manrope; src: url(../julfoa6ba8/assets/Manrope.ttf); font-display: swap; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; background: #140a16; color: #fff; font-family: Manrope, system-ui, sans-serif; overflow: hidden; overscroll-behavior: none; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+.ov { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center;
+  background: radial-gradient(120% 80% at 50% 30%, rgba(60,20,70,.55), rgba(20,10,22,.94)); z-index: 5; }
+.hide { display: none !important; }
+.logo { width: min(52vw, 220px); filter: drop-shadow(0 6px 18px rgba(0,0,0,.5)); }
+h1 { font-family: Anton, Impact, sans-serif; font-weight: 400; font-size: clamp(54px, 15vw, 96px); line-height: .9; margin: 0; letter-spacing: 1px;
+  color: #ffd23f; text-shadow: 4px 4px 0 #ff3d9a, 8px 8px 0 rgba(0,0,0,.35); transform: rotate(-3deg); }
+.song { font-size: 15px; opacity: .85; margin-top: -2px; }
+.song b { color: #ffd23f; }
+.seg { display: flex; gap: 8px; background: rgba(255,255,255,.08); padding: 6px; border-radius: 16px; }
+.seg button { font: 700 15px Manrope, sans-serif; color: #fff; background: transparent; border: 0; padding: 10px 16px; border-radius: 12px; cursor: pointer; }
+.seg button.on { background: #fff; color: #140a16; }
+.big { font-family: Anton, Impact, sans-serif; font-size: 30px; letter-spacing: 1px; color: #140a16; background: #ffd23f; border: 0; border-radius: 18px; padding: 12px 44px;
+  box-shadow: 0 6px 0 #c4142c, 0 10px 24px rgba(0,0,0,.4); cursor: pointer; transform: rotate(-1.5deg); }
+.big:active { transform: translateY(4px) rotate(-1.5deg); box-shadow: 0 2px 0 #c4142c; }
+.big[disabled] { opacity: .5; }
+.small { font: 600 13px Manrope, sans-serif; color: #fff; background: rgba(255,255,255,.1); border: 0; border-radius: 12px; padding: 9px 14px; cursor: pointer; text-decoration: none; }
+.how { font-size: 13px; line-height: 1.5; opacity: .8; max-width: 320px; }
+.best { font-size: 13px; opacity: .75; min-height: 18px; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.set { font-size: 13px; display: flex; align-items: center; gap: 10px; opacity: .85; }
+.set input { width: 150px; accent-color: #ffd23f; }
+.res h2 { font-family: Anton, Impact, sans-serif; font-weight: 400; font-size: 52px; margin: 0; color: #ffd23f; text-shadow: 3px 3px 0 #ff3d9a; transform: rotate(-2deg); }
+.score { font-family: Anton, Impact, sans-serif; font-size: 64px; line-height: 1; }
+.stars { font-size: 42px; letter-spacing: 6px; color: #ffd23f; text-shadow: 0 0 18px rgba(255,210,63,.5); }
+.stars .off { color: rgba(255,255,255,.18); text-shadow: none; }
+.stats { display: grid; grid-template-columns: repeat(3, auto); gap: 6px 20px; font-size: 14px; }
+.stats b { display: block; font-family: Anton, Impact, sans-serif; font-weight: 400; font-size: 24px; }
+.rec { color: #7bdc3a; font-weight: 800; letter-spacing: .5px; }
+#pauseBtn { position: fixed; top: max(12px, env(safe-area-inset-top)); right: 12px; z-index: 4; width: 44px; height: 44px; border-radius: 14px; border: 0;
+  background: rgba(255,255,255,.12); color: #fff; font-size: 18px; cursor: pointer; }
+#load { font-size: 13px; opacity: .7; min-height: 18px; }
+.credit { position: fixed; bottom: max(10px, env(safe-area-inset-bottom)); font-size: 11px; opacity: .45; }
+</style></head>
+<body>
+<canvas id="c"></canvas>
+<button id="pauseBtn" class="hide" aria-label="Duraklat">❚❚</button>
+
+<div id="menu" class="ov">
+  <img class="logo" src="../julfoa6ba8/assets/logo_red.png" alt="OD Band">
+  <h1>OD HERO</h1>
+  <div class="song">♪ OD Band — <b>Burdayım</b></div>
+  <div class="seg" id="diff">
+    <button data-d="kolay">Kolay</button><button data-d="normal" class="on">Normal</button><button data-d="zor">Zor</button>
+  </div>
+  <div class="best" id="best"></div>
+  <button class="big" id="go" disabled>BAŞLA</button>
+  <div id="load">Şarkı yükleniyor…</div>
+  <div class="how">Karolar alttaki çizgiye gelince <b>dokun</b>. Uzun karolara <b>basılı tut</b>.<br>Bilgisayarda: <b>D F J K</b> tuşları.</div>
+  <div class="set">Ses gecikmesi <input id="lat" type="range" min="-200" max="200" step="10"> <span id="latV"></span></div>
+  <div class="row"><a class="small" href="../julfoa6ba8/">Koşu oyununu oyna →</a></div>
+</div>
+
+<div id="pause" class="ov hide">
+  <h1 style="font-size:64px">DURAKLADI</h1>
+  <div class="row"><button class="big" id="resume">DEVAM</button></div>
+  <div class="row"><button class="small" id="restart">Baştan başla</button><button class="small" id="toMenu">Menü</button></div>
+</div>
+
+<div id="end" class="ov res hide">
+  <h2 id="endT">BİTTİ!</h2>
+  <div class="stars" id="stars"></div>
+  <div class="score" id="endScore">0</div>
+  <div id="rec" class="rec"></div>
+  <div class="stats">
+    <div>Mükemmel<b id="sP">0</b></div><div>İyi<b id="sG">0</b></div><div>Kaçan<b id="sM">0</b></div>
+    <div>İsabet<b id="sA">0%</b></div><div>En uzun kombo<b id="sC">0</b></div><div>Zorluk<b id="sD">-</b></div>
+  </div>
+  <div class="row"><button class="big" id="again">TEKRAR</button></div>
+  <div class="row"><button class="small" id="endMenu">Menü</button><a class="small" href="../julfoa6ba8/">Koşu oyununu oyna →</a></div>
+</div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const cv = $('c'), g = cv.getContext('2d');
+const COLORS = ['#ff3d9a', '#ffd23f', '#3ec6ff', '#7bdc3a'], DARK = '#1b0f22', KEYS = ['KeyD', 'KeyF', 'KeyJ', 'KeyK'];
+const TRAVEL = { kolay: 1.9, normal: 1.55, zor: 1.25 }, DRAIN = { kolay: .05, normal: .075, zor: .095 };
+const AUTO = location.hash.includes('auto'); // QA: otomatik oynatıcı
+const WIN_P = .065, WIN_G = .13, WIN_MISS = .16;
+let W = 0, H = 0, DPR = 1, laneW = 0, hitY = 0, x0 = 0, fieldW = 0;
+let diff = localStorage.getItem('odh_diff') || 'normal', userLat = +(localStorage.getItem('odh_lat') || 0);
+let chart = null, lyrics = [], ctx = null, buffer = null, src = null, t0 = 0, pausedAt = 0;
+let state = 'menu', notes = [], ni = 0, score = 0, combo = 0, maxCombo = 0, health = 1, cnt = { p: 0, g: 0, m: 0 }, parts = [], pops = [], press = [0, 0, 0, 0], lanePtr = {};
+let bgTex = null, tileTex = [], hatchPat = [], lastBeatFlash = 0;
+
+// ------------------------------------------------------------ layout + pre-rendered crayon textures
+function resize() {
+  DPR = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  fieldW = Math.min(W, H * .62, 520); x0 = (W - fieldW) / 2; laneW = fieldW / 4; hitY = H * .82; buildTextures();
+}
+function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+function crayonLine(c, pts, w, col, r, A = 1) { c.strokeStyle = col; c.lineCap = 'round'; c.lineJoin = 'round';
+  for (let k = 0; k < 2; k++) { c.lineWidth = w * (k ? .55 : 1); c.globalAlpha = (k ? .5 : .9) * A; c.beginPath(); pts.forEach((p, i) => { const x = p[0] + (r() - .5) * w * .4, y = p[1] + (r() - .5) * w * .4; i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke(); } c.globalAlpha = 1; }
+function buildTextures() {
+  // background: dim crayon doodles scattered
+  bgTex = document.createElement('canvas'); bgTex.width = W * DPR; bgTex.height = H * DPR; const b = bgTex.getContext('2d'); b.scale(DPR, DPR);
+  const gr = b.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#24102e'); gr.addColorStop(1, '#120814'); b.fillStyle = gr; b.fillRect(0, 0, W, H);
+  const r = rng(7);
+  for (let i = 0; i < 26; i++) { const cx = r() * W, cy = r() * H, s = 30 + r() * 70, col = COLORS[i % 4], k = i % 4; const pts = [];
+    if (k === 0) for (let j = 0; j < 7; j++) pts.push([cx - s / 2 + (j % 2) * s, cy - s / 2 + j * s / 6]);
+    else if (k === 1) for (let a = 0; a < 14; a++) { const t = a / 13 * 4.5 * Math.PI, rr = s * (.1 + .4 * a / 13); pts.push([cx + Math.cos(t) * rr, cy + Math.sin(t) * rr]); }
+    else if (k === 2) for (let a = 0; a <= 10; a++) { const t = -Math.PI / 2 + a * Math.PI / 5, rr = a % 2 ? s * .2 : s * .5; pts.push([cx + Math.cos(t) * rr, cy + Math.sin(t) * rr]); }
+    else for (let j = 0; j < 8; j++) pts.push([cx - s / 2 + j * s / 7, cy + (j % 2 ? s * .2 : -s * .2)]);
+    crayonLine(b, pts, 5, col, r, .16); }
+  b.globalAlpha = 1;
+  // tile textures per lane colour
+  const th = Math.round(laneW * .62);
+  tileTex = COLORS.map((col, i) => { const t = document.createElement('canvas'); t.width = (laneW - 8) * DPR; t.height = th * DPR; const c = t.getContext('2d'); c.scale(DPR, DPR); drawTile(c, laneW - 8, th, col, rng(31 + i)); return t; });
+  hatchPat = COLORS.map((col, i) => { const t = document.createElement('canvas'); t.width = 64 * DPR; t.height = 64 * DPR; const c = t.getContext('2d'); c.scale(DPR, DPR);
+    c.fillStyle = col; c.globalAlpha = .55; c.fillRect(0, 0, 64, 64); c.globalAlpha = 1; const r2 = rng(90 + i);
+    for (let k = -64; k < 128; k += 9) crayonLine(c, [[k, 0], [k + 64, 64]], 3.2, 'rgba(255,255,255,.35)', r2);
+    return g.createPattern(t, 'repeat'); });
+}
+function drawTile(c, w, h, col, r) {
+  c.fillStyle = col; roundRect(c, 3, 3, w - 6, h - 6, 12); c.fill();
+  c.save(); roundRect(c, 3, 3, w - 6, h - 6, 12); c.clip();
+  for (let k = -h; k < w + h; k += 8) crayonLine(c, [[k, h + 4], [k + h, -4]], 3, 'rgba(255,255,255,.28)', r);
+  for (let k = 0; k < 3; k++) crayonLine(c, [[8, h - 10 - k * 3], [w - 10, h - 12 - k * 3]], 2.5, 'rgba(0,0,0,.18)', r);
+  c.restore();
+  c.globalAlpha = 1; c.strokeStyle = DARK; c.lineWidth = 3.5; roundRect(c, 3, 3, w - 6, h - 6, 12); c.stroke();
+  c.fillStyle = 'rgba(255,255,255,.55)'; roundRect(c, 10, 8, w * .35, 5, 3); c.fill();
+}
+function roundRect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+
+// ------------------------------------------------------------ loading
+async function load() {
+  try {
+    const [cj, lj, ab] = await Promise.all([fetch('chart_burdayim.json').then(r => r.json()), fetch('../julfoa6ba8/assets/burdayim_sozler.json').then(r => r.json()).catch(() => []),
+      fetch('../julfoa6ba8/audio/burdayim.mp3').then(r => r.arrayBuffer())]);
+    chart = cj; lyrics = lj; ctx = new (window.AudioContext || window.webkitAudioContext)(); buffer = await ctx.decodeAudioData(ab);
+    $('load').textContent = ''; $('go').disabled = false;
+  } catch (e) { $('load').textContent = 'Yüklenemedi, sayfayı yenile.'; console.error(e); }
+}
+
+// ------------------------------------------------------------ game flow
+function songTime() { if (!ctx) return 0; if (state === 'pause') return pausedAt; return ctx.currentTime - t0 - (ctx.outputLatency || 0) - (ctx.baseLatency || 0) - userLat / 1000; }
+function start() {
+  notes = chart.notes[diff].map(([t, lane, d]) => ({ t, lane, d, judged: false, holding: false, done: false, res: '' }));
+  ni = 0; score = 0; combo = 0; maxCombo = 0; health = 1; cnt = { p: 0, g: 0, m: 0 }; parts = []; pops = []; lanePtr = {}; press = [0, 0, 0, 0];
+  ctx.resume(); playFrom(-2.2); state = 'play'; show(null); $('pauseBtn').classList.remove('hide');
+}
+function playFrom(t) { // t < 0: lead-in before the song starts
+  stopSrc(); src = ctx.createBufferSource(); src.buffer = buffer; src.connect(ctx.destination); src.onended = () => { if (state === 'play' && songTime() > chart.duration - .5) finish(true); };
+  const now = ctx.currentTime; t0 = now - t; if (t < 0) src.start(now - t, 0); else src.start(now, t);
+}
+function stopSrc() { if (src) { src.onended = null; try { src.stop(); } catch (e) { } src = null; } }
+function pause() { if (state !== 'play') return; pausedAt = songTime(); stopSrc(); state = 'pause'; show('pause'); }
+function resume() { state = 'play'; show(null); playFrom(Math.max(pausedAt - 2, -2) + (ctx.outputLatency || 0) + (ctx.baseLatency || 0) + userLat / 1000); for (const k in lanePtr) delete lanePtr[k]; press = [0, 0, 0, 0]; }
+function finish(cleared) {
+  state = 'end'; stopSrc(); $('pauseBtn').classList.add('hide');
+  const total = notes.length, acc = total ? (cnt.p + cnt.g * .6) / total : 0; const stars = !cleared ? 0 : acc >= .93 ? 3 : acc >= .78 ? 2 : 1;
+  $('endT').textContent = cleared ? (acc >= .97 ? 'EFSANE!' : 'BİTTİ!') : 'ENERJİN BİTTİ';
+  $('stars').innerHTML = [0, 1, 2].map(i => `<span class="${i < stars ? '' : 'off'}">★</span>`).join('');
+  $('endScore').textContent = score.toLocaleString('tr-TR'); $('sP').textContent = cnt.p; $('sG').textContent = cnt.g; $('sM').textContent = cnt.m;
+  $('sA').textContent = Math.round(acc * 100) + '%'; $('sC').textContent = maxCombo; $('sD').textContent = { kolay: 'Kolay', normal: 'Normal', zor: 'Zor' }[diff];
+  const key = 'odh_best_' + diff, best = +(localStorage.getItem(key) || 0); $('rec').textContent = '';
+  if (cleared && score > best) { localStorage.setItem(key, score); $('rec').textContent = best ? 'YENİ REKOR!' : ''; }
+  show('end'); bestUI();
+}
+function show(id) { ['menu', 'pause', 'end'].forEach(k => $(k).classList.toggle('hide', k !== id)); }
+
+// ------------------------------------------------------------ judging
+const mult = () => 1 + Math.min(3, Math.floor(combo / 25));
+function judge(n, dt) {
+  const a = Math.abs(dt); n.judged = true;
+  if (a <= WIN_P) { n.res = 'p'; cnt.p++; add(300); pop('MÜKEMMEL', n.lane, '#ffd23f'); burst(n.lane, 14); }
+  else { n.res = 'g'; cnt.g++; add(150); pop('İYİ', n.lane, '#3ec6ff'); burst(n.lane, 7); }
+  combo++; maxCombo = Math.max(maxCombo, combo); health = Math.min(1, health + .025);
+  if (n.d > 0) n.holding = true; else n.done = true;
+}
+function add(p) { score += p * mult(); }
+function miss(n, txt = 'KAÇTI') { n.judged = true; n.done = true; n.res = 'm'; cnt.m++; combo = 0; health -= DRAIN[diff]; pop(txt, n.lane, '#ff5a5a'); if (health <= 0) { health = 0; finish(false); } }
+function down(lane, id) {
+  if (state !== 'play') return; press[lane] = 1; lanePtr[id] = lane; const now = songTime();
+  let best = null; for (let i = ni; i < notes.length && notes[i].t < now + WIN_MISS; i++) { const n = notes[i]; if (n.judged || n.lane !== lane) continue; if (Math.abs(n.t - now) <= WIN_MISS && (!best || Math.abs(n.t - now) < Math.abs(best.t - now))) best = n; }
+  if (best) { if (Math.abs(best.t - now) <= WIN_G) judge(best, best.t - now); else miss(best, 'ERKEN'); }
+}
+function up(id) {
+  const lane = lanePtr[id]; if (lane === undefined) return; delete lanePtr[id]; if (Object.values(lanePtr).includes(lane)) return; press[lane] = 0;
+  const now = songTime(); for (const n of notes) if (n.holding && n.lane === lane) { n.holding = false; n.done = true;
+    if (now >= n.t + n.d - .18) { add(200); pop('TUTTUN!', lane, '#7bdc3a'); burst(lane, 10); } else { combo = 0; pop('BIRAKTIN', lane, '#ff9a5a'); } }
+}
+
+// ------------------------------------------------------------ effects
+function laneX(l) { return x0 + l * laneW + laneW / 2; }
+function burst(lane, n) { const x = laneX(lane), y = hitY, col = COLORS[lane];
+  for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, s = 120 + Math.random() * 320; parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 160, life: .55 + Math.random() * .35, t: 0, k: i % 3, col: i % 4 ? col : '#fff', rot: Math.random() * 6, sz: 6 + Math.random() * 9 }); } }
+function pop(txt, lane, col) { pops.push({ txt, x: Math.min(Math.max(laneX(lane), x0 + laneW * .62), x0 + fieldW - laneW * .62), y: hitY - laneW * .55, col, t: 0 }); }
+
+// ------------------------------------------------------------ input
+cv.addEventListener('pointerdown', e => { e.preventDefault(); const l = Math.floor((e.clientX - x0) / laneW); if (l >= 0 && l < 4) down(l, e.pointerId); });
+['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => cv.addEventListener(ev, e => up(e.pointerId)));
+addEventListener('keydown', e => { if (e.repeat) return; const l = KEYS.indexOf(e.code); if (l >= 0) down(l, 'k' + l); if (e.code === 'Escape' || e.code === 'Space') { if (state === 'play') pause(); else if (state === 'pause') resume(); } });
+addEventListener('keyup', e => { const l = KEYS.indexOf(e.code); if (l >= 0) up('k' + l); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+addEventListener('resize', resize);
+
+// ------------------------------------------------------------ main loop
+let last = performance.now();
+function frame(nowMs) {
+  const dt = Math.min(.05, (nowMs - last) / 1000); last = nowMs; requestAnimationFrame(frame);
+  const now = songTime(), TT = TRAVEL[diff];
+  if (state === 'play') {
+    for (let i = ni; i < notes.length && notes[i].t < now; i++) { const n = notes[i]; if (!n.judged && now - n.t > WIN_MISS) miss(n); }
+    for (const n of notes) if (n.holding) { score += 2 * mult(); if (Math.random() < .35) burst(n.lane, 1); if (now >= n.t + n.d) { n.holding = false; n.done = true; add(200); pop('TUTTUN!', n.lane, '#7bdc3a'); burst(n.lane, 10); } }
+    if (AUTO) for (let i = ni; i < notes.length && notes[i].t <= now; i++) { const n = notes[i]; if (!n.judged) { down(n.lane, 'a' + n.lane); if (!n.d) up('a' + n.lane); } else if (n.holding && now >= n.t + n.d - .05) up('a' + n.lane); }
+    while (ni < notes.length && notes[ni].done && notes[ni].t < now - 1) ni++;
+    if (now > chart.duration + .3) finish(true);
+  }
+  // ---- draw
+  g.drawImage(bgTex, 0, 0, W, H);
+  g.fillStyle = 'rgba(10,4,14,.55)'; g.fillRect(x0, 0, fieldW, H);
+  for (let l = 0; l < 4; l++) { if (press[l]) { const gr = g.createLinearGradient(0, hitY, 0, hitY - H * .5); gr.addColorStop(0, COLORS[l] + '55'); gr.addColorStop(1, COLORS[l] + '00'); g.fillStyle = gr; g.fillRect(x0 + l * laneW, 0, laneW, hitY); } }
+  g.strokeStyle = 'rgba(255,255,255,.08)'; g.lineWidth = 2; for (let l = 1; l < 4; l++) { g.beginPath(); g.moveTo(x0 + l * laneW, 0); g.lineTo(x0 + l * laneW, H); g.stroke(); }
+  if (chart && state !== 'menu') {
+    const k = (now - chart.beat0) * chart.bpm / 60, ph = k - Math.floor(k), pulse = Math.max(0, 1 - ph * 4);
+    // hit line
+    g.fillStyle = `rgba(255,255,255,${.25 + pulse * .35})`; g.fillRect(x0, hitY - 2, fieldW, 4);
+    // notes
+    const th = laneW * .62;
+    for (let i = ni; i < notes.length; i++) { const n = notes[i]; if (n.t - now > TT * 1.05) break; if (n.done && !n.holding && n.res !== 'm') continue;
+      const yHead = hitY - (n.t - now) / TT * hitY, x = x0 + n.lane * laneW + 4;
+      if (n.d > 0) { const yTail = hitY - (n.t + n.d - now) / TT * hitY, top = yTail - th / 2, bot = n.holding ? hitY : yHead;
+        if (bot > top) { g.save(); g.globalAlpha = n.res === 'm' ? .3 : 1; g.fillStyle = hatchPat[n.lane]; roundRect(g, x + laneW * .2, top, laneW - 8 - laneW * .4, bot - top, 10); g.fill(); g.strokeStyle = DARK; g.lineWidth = 3; g.stroke(); g.restore(); }
+        if (!n.holding) { g.globalAlpha = n.res === 'm' ? .3 : 1; g.drawImage(tileTex[n.lane], x, yHead - th / 2, laneW - 8, th); g.globalAlpha = 1; }
+        else { g.drawImage(tileTex[n.lane], x, hitY - th / 2, laneW - 8, th); }
+      } else { if (n.res === 'm') g.globalAlpha = .3; g.drawImage(tileTex[n.lane], x, yHead - th / 2, laneW - 8, th); g.globalAlpha = 1; }
+    }
+    // pads
+    for (let l = 0; l < 4; l++) { const cx = laneX(l), r = laneW * .3 * (press[l] ? .9 : 1);
+      g.beginPath(); g.arc(cx, hitY, r, 0, Math.PI * 2); g.fillStyle = press[l] ? COLORS[l] : 'rgba(255,255,255,.06)'; g.fill(); g.lineWidth = 4; g.strokeStyle = COLORS[l]; g.stroke(); }
+    // particles: little crayon stars / spirals / dashes
+    for (const p of parts) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 700 * dt; p.rot += dt * 6; const a = 1 - p.t / p.life; if (a <= 0) continue;
+      g.save(); g.globalAlpha = a; g.translate(p.x, p.y); g.rotate(p.rot); g.strokeStyle = p.col; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath();
+      if (p.k === 0) { for (let j = 0; j <= 10; j++) { const t = -Math.PI / 2 + j * Math.PI / 5, rr = j % 2 ? p.sz * .4 : p.sz; j ? g.lineTo(Math.cos(t) * rr, Math.sin(t) * rr) : g.moveTo(Math.cos(t) * rr, Math.sin(t) * rr); } }
+      else if (p.k === 1) { for (let j = 0; j < 12; j++) { const t = j / 11 * 3.5 * Math.PI, rr = p.sz * (.15 + .85 * j / 11); j ? g.lineTo(Math.cos(t) * rr, Math.sin(t) * rr) : g.moveTo(Math.cos(t) * rr, Math.sin(t) * rr); } }
+      else { g.moveTo(-p.sz, 0); g.lineTo(p.sz, 0); }
+      g.stroke(); g.restore(); }
+    parts = parts.filter(p => p.t < p.life);
+    // judgement popups
+    for (const p of pops) { p.t += dt; const a = 1 - p.t / .6; if (a <= 0) continue; g.save(); g.globalAlpha = a; const s = 1 + Math.max(0, .25 - p.t) * 1.6; g.font = `${Math.round(laneW * .23)}px Anton, Impact, sans-serif`; const hw = g.measureText(p.txt).width / 2 * s + 6;
+      g.translate(Math.min(Math.max(p.x, hw), W - hw), p.y - p.t * 60); g.rotate(-.06); g.scale(s, s); g.textAlign = 'center'; g.lineWidth = 5; g.strokeStyle = DARK; g.strokeText(p.txt, 0, 0); g.fillStyle = p.col; g.fillText(p.txt, 0, 0); g.restore(); }
+    pops = pops.filter(p => p.t < .6);
+    // HUD
+    const top = Math.max(14, (window.visualViewport ? 0 : 0) + 14);
+    g.textAlign = 'left'; g.font = `${Math.round(Math.min(34, W * .08))}px Anton, Impact, sans-serif`; g.fillStyle = '#fff'; g.fillText(score.toLocaleString('tr-TR'), x0 + 10, top + 30);
+    if (combo >= 5) { g.font = `${Math.round(Math.min(22, W * .05))}px Anton, Impact, sans-serif`; g.fillStyle = '#ffd23f'; g.fillText(`${combo} KOMBO${mult() > 1 ? '  x' + mult() : ''}`, x0 + 10, top + 56); }
+    // energy + progress
+    const bw = fieldW - 80; g.fillStyle = 'rgba(255,255,255,.12)'; roundRect(g, x0 + 10, top + 66, bw * .6, 8, 4); g.fill();
+    g.fillStyle = health > .3 ? '#7bdc3a' : '#ff5a5a'; roundRect(g, x0 + 10, top + 66, Math.max(0, bw * .6 * health), 8, 4); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(x0, H - 4, fieldW, 4); g.fillStyle = '#ff3d9a'; g.fillRect(x0, H - 4, fieldW * Math.max(0, Math.min(1, now / chart.duration)), 4);
+    // lyrics
+    const L = lyrics.find(l => now >= l.s - .3 && now <= l.e + .4);
+    if (L) { g.font = `600 ${Math.round(Math.min(18, W * .042))}px Manrope, sans-serif`; g.textAlign = 'center'; const words = L.w, sp = ' ';
+      const full = words.map(w => w.w).join(sp), tw = g.measureText(full).width; let x = W / 2 - tw / 2; const y = top + 100;
+      g.textAlign = 'left'; for (const w of words) { g.fillStyle = now >= w.s ? '#ffd23f' : 'rgba(255,255,255,.55)'; g.fillText(w.w, x, y); x += g.measureText(w.w + sp).width; } }
+    // lead-in countdown
+    if (state === 'play' && now < 0) { const n = Math.ceil(-now); g.font = `${Math.round(laneW * .9)}px Anton, Impact, sans-serif`; g.textAlign = 'center'; g.fillStyle = '#ffd23f'; g.strokeStyle = DARK; g.lineWidth = 8; const s = n > 2 ? 'HAZIR' : String(n); g.strokeText(s, W / 2, H * .45); g.fillText(s, W / 2, H * .45); }
+  }
+}
+
+// ------------------------------------------------------------ menu wiring
+function bestUI() { const b = +(localStorage.getItem('odh_best_' + diff) || 0); $('best').textContent = b ? `En iyi skorun: ${b.toLocaleString('tr-TR')}` : ''; }
+document.querySelectorAll('#diff button').forEach(b => { b.classList.toggle('on', b.dataset.d === diff); b.onclick = () => { diff = b.dataset.d; localStorage.setItem('odh_diff', diff); document.querySelectorAll('#diff button').forEach(x => x.classList.toggle('on', x === b)); bestUI(); }; });
+$('lat').value = userLat; $('latV').textContent = userLat + ' ms'; $('lat').oninput = e => { userLat = +e.target.value; $('latV').textContent = userLat + ' ms'; localStorage.setItem('odh_lat', userLat); };
+$('go').onclick = start; $('again').onclick = start; $('restart').onclick = () => { stopSrc(); start(); };
+$('resume').onclick = resume; $('pauseBtn').onclick = pause;
+$('toMenu').onclick = $('endMenu').onclick = () => { stopSrc(); state = 'menu'; $('pauseBtn').classList.add('hide'); show('menu'); };
+if (location.hash.includes('qa')) window.__odh = () => ({ state, score, combo, maxCombo, health, cnt, now: songTime(), notes: notes.length, diff });
+resize(); bestUI(); load(); requestAnimationFrame(frame);
+</script>
+</body></html>
