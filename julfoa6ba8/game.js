@@ -64,14 +64,14 @@ function biomeAt(songTime) { return songTime < 42 ? 'green' : songTime < 85 ? 's
 const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 
 // ------------------------------------------------------------------ renderer
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ antialias: !MOBILE, powerPreference: 'high-performance' }); // phones: FXAA pass does the smoothing; canvas MSAA was wasted work
 const QUALITY = localStorage.getItem('od3_q') || 'auto';
 renderer.setPixelRatio(Math.min(devicePixelRatio, QUALITY === 'low' ? 1 : QUALITY === 'high' ? 2 : MOBILE ? 1.5 : 1.75));
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = MOBILE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 $('game').appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
@@ -446,7 +446,8 @@ function addSeg(first) {
   const seg = { sx, sz, dir, len, turn, objs: [], world, from, group: new THREE.Group(), n: segCount++ };
   seg.group.position.set(sx, 0, sz); seg.group.rotation.y = yawOf(dir);
   root.add(seg.group);
-  buildSegment(seg, first);
+  const _t0 = performance.now(); buildSegment(seg, first); if (typeof QA !== 'undefined' && QA) { const dt = performance.now() - _t0; (QA.seg ||= []).push(Math.round(dt)); }
+  if (MOBILE && !params.has('hishadow')) seg.group.traverse(o => { if (o.isMesh) o.castShadow = false; }); // phones: scenery casts no shadows (halves draw calls)
   segs.push(seg);
 }
 // local coords inside seg.group: forward = -Z, right = +X
@@ -569,7 +570,7 @@ function gate(seg, from, to, s) {
 // ---------------- concert ground
 function barrier(seg, side, a, b) {
   const lat = side * (ROAD_W / 2 + .6);
-  if (ENV.crowdbar) { const L = 2.4; for (let s = a; s + L <= b; s += L) { const m = envClone('crowdbar', L, 'x'); m.rotation.y = Math.PI / 2; put(seg, m, s + L / 2, lat, 0); } return; }
+  if (ENV.crowdbar) { const L = 2.4, z = ENV.crowdbar.userData.size, h = L * z.y / z.x, it = []; for (let s = a; s + L <= b; s += L) it.push([s + L / 2, lat, h, Math.PI / 2]); scatter(seg, 'crowdbar', it, !MOBILE); return; } // instanced: one draw per segment
   for (const y of [.35, .95]) { const r = new THREE.Mesh(G.box, M.metal); r.scale.set(.05, .05, b - a); put(seg, r, (a + b) / 2, lat, y); }
   for (let s = a; s <= b; s += 2.2) { const p = new THREE.Mesh(G.box, M.metal); p.scale.set(.05, 1, .05); put(seg, p, s, lat, .5); const f = new THREE.Mesh(G.box, M.metal); f.scale.set(.6, .04, .05); put(seg, f, s, lat + side * .25, .02); }
 }
@@ -622,7 +623,8 @@ function bakeKind(gltf) {
     if (!norm) { const b = new THREE.Box3(); parts.forEach(p => { p.geo.computeBoundingBox(); b.union(p.geo.boundingBox); }); const k = 1.68 / (b.max.y - b.min.y); norm = { k, cx: (b.min.x + b.max.x) / 2, cz: (b.min.z + b.max.z) / 2, y0: b.min.y }; }
     parts.forEach(p => { p.geo.translate(-norm.cx, -norm.y0, -norm.cz); p.geo.scale(norm.k, norm.k, norm.k); p.geo.computeVertexNormals(); });
     // one draw per pose: merge all body parts, material colours baked into vertex colours
-    const merged = mergeGeometries(parts.map(p => p.geo.index ? p.geo.toNonIndexed() : p.geo)); merged.userData.keep = true;
+    let merged = mergeGeometries(parts.map(p => p.geo.index ? p.geo.toNonIndexed() : p.geo)); merged.userData.keep = true;
+    if (MOBILE && !params.has('hipoly')) merged = decimate(merged, .05); // phones: ~6k -> ~1k tris per fan (flat shaded, normals come from the shader)
     return [{ geo: merged, mat: crowdMat }];
   };
   return { pairs: pairs.map(([A, B]) => [bake(...A), bake(...B)]) };
@@ -747,6 +749,29 @@ function fixNormals(root) { let n = 0; root.traverse(o => { const g = o.geometry
   if (!bad) return; n++; g.computeVertexNormals(); const a = g.attributes.normal; for (let i = 0; i < a.count; i++) { const x = a.getX(i), y = a.getY(i), z = a.getZ(i), l = x * x + y * y + z * z; if (!(l > 1e-8) || !isFinite(l)) a.setXYZ(i, 0, 1, 0); } a.needsUpdate = true; });
   return n; }
 const ENV_EXTRA = ['house1', 'house2', 'house3', 'house4', 'umb1', 'umb2', 'umb3', 'lounger1', 'lounger2', 'lifeguard', 'beachhut', 'beachball', 'lifebuoy', 'crate1', 'crate2', 'crate3', 'planter', 'sandcastle', 'barricade', 'sawhorse', 'crowdbar', 'jersey', 'mic', 'drumstick', 'guitarpick', 'amp', 'amp2', 'parcan', 'ledpanel', 'bench', 'volleyball', 'sail1', 'sail2', 'rowboat', 'grass', 'grass2', 'drygrass', 'drygrass2', 'bush2', 'rosebush', 'flowerbush', 'stone', 'desertrocks', 'tent', 'ferris', 'pier', 'tree6', 'foodtruck', 'treeA', 'treeB', 'treeC', 'treeD', 'pineA', 'pineB', 'pineC', 'maple', 'canopy', 'wallLow'];
+// fast vertex-clustering decimation (phones): snap vertices to a grid of `cell`, drop collapsed triangles.
+// Keeps the original normal/uv/colour of each corner, so textures and shading survive. O(n), a few ms per model.
+const _lowCache = new Map();
+function decimate(geo, cell) {
+  const src = geo.index ? geo.toNonIndexed() : geo, P = src.attributes.position, n = P.count, keys = new Array(n), sum = new Map();
+  for (let i = 0; i < n; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), k = Math.round(x / cell) + ',' + Math.round(y / cell) + ',' + Math.round(z / cell); keys[i] = k;
+    const e = sum.get(k); if (e) { e[0] += x; e[1] += y; e[2] += z; e[3]++; } else sum.set(k, [x, y, z, 1]); }
+  const keep = []; for (let t = 0; t < n; t += 3) { const a = keys[t], b = keys[t + 1], c = keys[t + 2]; if (a !== b && b !== c && a !== c) keep.push(t); }
+  const out = new THREE.BufferGeometry(), m = keep.length * 3, pos = new Float32Array(m * 3);
+  keep.forEach((t, j) => { for (let q = 0; q < 3; q++) { const e = sum.get(keys[t + q]); pos[(j * 3 + q) * 3] = e[0] / e[3]; pos[(j * 3 + q) * 3 + 1] = e[1] / e[3]; pos[(j * 3 + q) * 3 + 2] = e[2] / e[3]; } });
+  out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  for (const name of ['normal', 'uv', 'color']) { const A = src.attributes[name]; if (!A) continue; const sz = A.itemSize, arr = new Float32Array(m * sz);
+    keep.forEach((t, j) => { for (let q = 0; q < 3; q++) for (let c = 0; c < sz; c++) arr[(j * 3 + q) * sz + c] = A.getComponent(t + q, c); });
+    out.setAttribute(name, new THREE.BufferAttribute(arr, sz)); }
+  out.userData.keep = true; return out;
+}
+// low-poly copy of a model geometry for phones (cached); only heavy meshes are touched
+function lowGeo(geo, div = 42) {
+  if (!MOBILE || params.has('hipoly')) return geo; let lo = _lowCache.get(geo); if (lo) return lo;
+  const tris = (geo.index ? geo.index.count : geo.attributes.position.count) / 3; if (tris < 900) { _lowCache.set(geo, geo); return geo; }
+  if (!geo.boundingBox) geo.computeBoundingBox(); const d = geo.boundingBox.getSize(new THREE.Vector3()).length();
+  lo = decimate(geo, d / div); if (lo.attributes.position.count < 30) lo = geo; _lowCache.set(geo, lo); return lo;
+}
 // bake all meshes of a model into one geometry (world transforms applied); with colours=true, material colours go to vertex colours
 function bakeGeo(root, colours) {
   root.updateMatrixWorld(true); const parts = [];
@@ -774,12 +799,12 @@ function loadEnvExtra() {
 }
 const pickEnv = (...ks) => { const ok = ks.filter(k => ENV[k]); return ok.length ? pick(ok) : null; };
 // clone a model scaled so its height (or width when axis='x') is `size` metres
-function envClone(k, size, axis = 'y') { const t = ENV[k]; if (!t) return null; const m = t.clone(true); m.userData.k = k; m.scale.setScalar(size / t.userData.size[axis]); return m; }
+function envClone(k, size, axis = 'y') { const t = ENV[k]; if (!t) return null; const m = t.clone(true); if (MOBILE) m.traverse(o => { if (o.isMesh) o.geometry = lowGeo(o.geometry); }); m.userData.k = k; m.scale.setScalar(size / t.userData.size[axis]); return m; }
 const _im = new THREE.Matrix4(), _iq = new THREE.Quaternion(), _is = new THREE.Vector3(), _ip = new THREE.Vector3(), _iy = new THREE.Vector3(0, 1, 0), _iinv = new THREE.Matrix4();
 function scatter(seg, k, items, shadow = false) { // items: [s, lat, height, yaw, y]
   const t = ENV[k]; if (!t || !items.length) return; if (params.get('only') && params.get('only') !== k) return; t.updateMatrixWorld(true); _iinv.copy(t.matrixWorld).invert();
   const meshes = []; t.traverse(o => { if (o.isMesh) meshes.push(o); });
-  for (const o of meshes) { const rel = new THREE.Matrix4().multiplyMatrices(_iinv, o.matrixWorld); const im = new THREE.InstancedMesh(o.geometry, o.material, items.length);
+  for (const o of meshes) { const rel = new THREE.Matrix4().multiplyMatrices(_iinv, o.matrixWorld); const im = new THREE.InstancedMesh(lowGeo(o.geometry), o.material, items.length);
     items.forEach((it, i) => { _iq.setFromAxisAngle(_iy, it[3] ?? rand(0, 6.28)); _im.compose(_ip.set(it[1], it[4] || 0, -it[0]), _iq, _is.setScalar(it[2] / t.userData.size.y)); _im.multiply(rel); im.setMatrixAt(i, _im); });
     im.computeBoundingSphere(); im.castShadow = shadow; im.receiveShadow = true; o.geometry.userData.keep = true; seg.group.add(im); }
 }
@@ -890,7 +915,7 @@ function bush(seg, s, lat) { const em = envClone('hedge', rand(.7, 1.1)); if (em
 function flowers(seg, s, lat) { const em = envClone('flowers', rand(.35, .5)); if (em) { em.rotation.y = rand(0, 6); put(seg, em, s, lat, 0); return; } const g = new THREE.Group(); const mat = pick(M2.flower); for (let i = 0; i < 7; i++) { const f = new THREE.Mesh(G.sphere, mat); f.scale.setScalar(.09); f.position.set(rand(-.6, .6), rand(.12, .3), rand(-.6, .6)); g.add(f); } put(seg, g, s, lat, 0); }
 function fence(seg, side, a, b) {
   const lat = side * (ROAD_W / 2 + .5);
-  if (ENV.fence) { const len = 2.6; for (let s = a; s + len <= b; s += len) { const f = envClone('fence', len, 'x'); f.rotation.y = Math.PI / 2; put(seg, f, s + len / 2, lat, 0); } return; }
+  if (ENV.fence) { const len = 2.6, z = ENV.fence.userData.size, h = len * z.y / z.x, it = []; for (let s = a; s + len <= b; s += len) it.push([s + len / 2, lat, h, Math.PI / 2]); scatter(seg, 'fence', it, !MOBILE); return; } // instanced: one draw per segment
   for (let s = a; s < b; s += 2.4) { const p = new THREE.Mesh(G.box, M2.fence); p.scale.set(.1, .9, .1); put(seg, p, s, lat, .45); }
   for (const y of [.4, .75]) { const r = new THREE.Mesh(G.box, M2.fence); r.scale.set(.05, .08, b - a); put(seg, r, (a + b) / 2, lat, y); }
 }
@@ -2267,12 +2292,12 @@ function updateParticles(dt) {
   pGeo.attributes.position.needsUpdate = true; pGeo.attributes.color.needsUpdate = true;
 }
 // adaptive resolution: if the phone can't hold ~45 fps, render fewer pixels
-let fpsAcc = 0, fpsN = 0, prLevel = 0; const PR_STEPS = QUALITY === 'low' ? [1, .85, .7] : QUALITY === 'high' ? [2, 1.75, 1.4] : MOBILE ? [1.5, 1.2, 1.0, .85] : [1.75, 1.4, 1.1];
+let fpsAcc = 0, fpsN = 0, prLevel = 0; const PR_STEPS = QUALITY === 'low' ? [1, .85, .7] : QUALITY === 'high' ? [2, 1.75, 1.4] : MOBILE ? [1.5, 1.5, 1.2, 1.0, .85] : [1.75, 1.4, 1.1]; // phones: step 1 = same resolution, bloom off
 function adaptResolution(dt) {
   if (state !== 'run') return; fpsAcc += dt; fpsN++;
   if (fpsAcc > 2) { const fps = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0;
     const next = fps < 45 ? Math.min(prLevel + 1, PR_STEPS.length - 1) : fps > 58 ? Math.max(prLevel - 1, 0) : prLevel;
-    if (next !== prLevel) { prLevel = next; const pr = Math.min(devicePixelRatio, PR_STEPS[prLevel]); renderer.setPixelRatio(pr); composer.setPixelRatio(pr); composer.setSize(innerWidth, innerHeight); } }
+    if (next !== prLevel) { prLevel = next; if (MOBILE && QUALITY !== 'low' && !location.hash.includes('nobloom')) bloom.enabled = prLevel === 0; const pr = Math.min(devicePixelRatio, PR_STEPS[prLevel]); renderer.setPixelRatio(pr); composer.setPixelRatio(pr); composer.setSize(innerWidth, innerHeight); } }
 }
 // ------------------------------------------------------------------ lyrics (forced-aligned to the vocal stem, assets/burdayim_sozler.json)
 let LYR = [], lyrKey = '';
@@ -2288,7 +2313,13 @@ function updateLyrics() {
 // ------------------------------------------------------------------ main loop
 // QA hooks (only with #qa in the URL): metrics + optional autopilot bot (#qa&bot)
 const QA = location.hash.includes('qa') ? { n: 0, acc: 0, fps: 0, minFps: 999, bot: location.hash.includes('bot') } : null;
-if (QA) window.__qa = () => ({ state, segI, s: +(s || 0).toFixed(1), world: curWorld, score: Math.floor(score || 0), dist: Math.floor(dist || 0), fps: +QA.fps.toFixed(1), minFps: +QA.minFps.toFixed(1), calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures, pr: renderer.getPixelRatio(), steps: QA.steps || 0, stepStyle: (typeof equip !== 'undefined' && equip.step) || '', gl: renderer.getContext().getParameter(renderer.getContext().VERSION) });
+if (QA) window.__qa = () => ({ state, segI, s: +(s || 0).toFixed(1), world: curWorld, score: Math.floor(score || 0), dist: Math.floor(dist || 0), fps: +QA.fps.toFixed(1), minFps: +QA.minFps.toFixed(1), calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures, pr: renderer.getPixelRatio(), steps: QA.steps || 0, seg: QA.seg || [], stepStyle: (typeof equip !== 'undefined' && equip.step) || '', gl: renderer.getContext().getParameter(renderer.getContext().VERSION) });
+if (QA) window.__qaScene = () => { const by = {}, fr = new THREE.Frustum(), m = new THREE.Matrix4(); m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); fr.setFromProjectionMatrix(m);
+  scene.traverseVisible(o => { if (!o.isMesh && !o.isPoints) return; const g = o.geometry; if (!g) return; const t = (g.index ? g.index.count : (g.attributes.position ? g.attributes.position.count : 0)) / 3, n = o.isInstancedMesh ? o.count : 1;
+    let k = o.name || g.name || ''; let q = o; while (!k && q.parent && q.parent !== scene) { q = q.parent; k = q.name || ''; } k = (k || (o.material && o.material.name) || o.type) + (k === '' || k === 'Mesh' ? ':' + g.type + ':' + (o.parent && o.parent.children.length) : '') + (o.isInstancedMesh ? ' [inst]' : '') + (o.castShadow ? ' [sh]' : '');
+    if (!g.boundingSphere) g.computeBoundingSphere(); const vis = !o.frustumCulled || fr.intersectsObject(o);
+    const e = by[k] || (by[k] = { tris: 0, draws: 0, inView: 0 }); e.tris += t * n; e.draws++; if (vis) e.inView++; });
+  return Object.entries(by).sort((a, b) => b[1].tris - a[1].tris).slice(0, 30); };
 // ------------------------------------------------------------------ juice: beat clock, popups, shake, hitstop
 const BPM = 111.5, BEAT0 = .279; let beatPulse = 0, shakeT = 0, shakeAmp = 0, hitStop = 0, wasAir = false, shownWorld = null;
 function beatPhase() { const ct = songTime(); return ((ct - BEAT0) * BPM / 60) % 1; }
