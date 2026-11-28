@@ -22,6 +22,12 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: non
 .ov { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 22px; text-align: center; overflow-y: auto; justify-content: safe center;
   background: radial-gradient(120% 80% at 50% 30%, rgba(60,20,70,.55), rgba(20,10,22,.94)); z-index: 5; }
 .hide { display: none !important; }
+#menu, #set, #lb, #cal { background: radial-gradient(120% 80% at 50% 30%, rgba(60,20,70,.35), rgba(20,10,22,.78)); }
+.stars span { display: inline-block; animation: starpop .45s cubic-bezier(.2,1.6,.4,1) backwards; } .stars span:nth-child(2) { animation-delay: .25s; } .stars span:nth-child(3) { animation-delay: .5s; }
+@keyframes starpop { from { transform: scale(0) rotate(-40deg); opacity: 0; } }
+.res h2, #grade { animation: starpop .5s cubic-bezier(.2,1.6,.4,1) backwards; } #grade { animation-delay: .7s; }
+.songs button { transition: transform .12s, background .2s; } .songs button:active { transform: scale(.97); }
+h1 { animation: wob 3.2s ease-in-out infinite; } @keyframes wob { 50% { transform: rotate(-1deg) scale(1.03); } }
 .logo { width: min(34vw, 150px); filter: drop-shadow(0 6px 18px rgba(0,0,0,.5)); }
 h1 { font-family: Anton, Impact, sans-serif; font-weight: 400; font-size: clamp(46px, 12vw, 84px); line-height: .9; margin: 0; letter-spacing: 1px;
   color: #ffd23f; text-shadow: 4px 4px 0 #ff3d9a, 8px 8px 0 rgba(0,0,0,.35); transform: rotate(-3deg); }
@@ -206,7 +212,7 @@ async function ensureSong(id) {
   if (CACHE[id]?.p) return CACHE[id].p;
   const S = SONGS.find(x => x.id === id), c = CACHE[id] = {};
   c.p = (async () => {
-    if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); an = ctx.createAnalyser(); an.fftSize = 256; an.smoothingTimeConstant = .55; an.connect(ctx.destination); fbuf = new Uint8Array(an.frequencyBinCount); }
     const [cj, lj, ab] = await Promise.all([fetch(`chart_${id}.json`).then(r => r.json()), S.lyrics ? fetch(S.lyrics).then(r => r.json()).catch(() => []) : [], fetch(S.audio).then(r => r.arrayBuffer())]);
     c.chart = cj; c.lyrics = lj; c.buffer = await new Promise((res, rej) => ctx.decodeAudioData(ab, res, rej)); return c; })();
   return c.p;
@@ -232,7 +238,7 @@ function start() {
   ctx.resume(); playFrom(-2.2); state = 'play'; show(null); $('pauseBtn').classList.remove('hide');
 }
 function playFrom(t) { // t < 0: lead-in before the song starts
-  stopSrc(); src = ctx.createBufferSource(); src.buffer = buffer; src.connect(ctx.destination); src.onended = () => { if (state === 'play' && songTime() > chart.duration - .5) finish(true); };
+  stopSrc(); src = ctx.createBufferSource(); src.buffer = buffer; src.connect(an || ctx.destination); src.onended = () => { if (state === 'play' && songTime() > chart.duration - .5) finish(true); };
   const now = ctx.currentTime; t0 = now - t; if (t < 0) src.start(now - t, 0); else src.start(now, t);
 }
 function stopSrc() { if (src) { src.onended = null; try { src.stop(); } catch (e) { } src = null; } }
@@ -243,7 +249,7 @@ function finish(cleared) {
   const total = notes.length, acc = total ? (cnt.p + cnt.g * .6) / total : 0; const stars = !cleared ? 0 : acc >= .93 ? 3 : acc >= .78 ? 2 : 1;
   $('endT').textContent = cleared ? (acc >= .97 ? 'EFSANE!' : 'BİTTİ!') : 'ENERJİN BİTTİ';
   $('stars').innerHTML = [0, 1, 2].map(i => `<span class="${i < stars ? '' : 'off'}">★</span>`).join('');
-  $('endScore').textContent = score.toLocaleString('tr-TR'); $('sP').textContent = cnt.p; $('sG').textContent = cnt.g; $('sM').textContent = cnt.m;
+  { const target = score, t0s = performance.now(); const step = () => { const k = Math.min(1, (performance.now() - t0s) / 900); $('endScore').textContent = Math.round(target * (1 - Math.pow(1 - k, 3))).toLocaleString('tr-TR'); if (k < 1 && state === 'end') requestAnimationFrame(step); }; step(); } $('sP').textContent = cnt.p; $('sG').textContent = cnt.g; $('sM').textContent = cnt.m;
   $('sA').textContent = Math.round(acc * 100) + '%'; $('sC').textContent = maxCombo; $('sD').textContent = { kolay: 'Kolay', normal: 'Normal', zor: 'Zor' }[diff];
   const grade = !cleared ? '' : acc >= .95 ? 'S' : acc >= .9 ? 'A' : acc >= .8 ? 'B' : acc >= .7 ? 'C' : 'D'; $('grade').textContent = grade ? 'NOT: ' + grade : '';
   const mean = errs.length >= 12 ? errs.reduce((a, b) => a + b, 0) / errs.length : 0, ms = Math.round(Math.abs(mean) * 1000); suggestLat = Math.max(-250, Math.min(250, Math.round((userLat - mean * 1000) / 10) * 10));
@@ -297,6 +303,13 @@ addEventListener('keyup', e => { const l = KEYS.indexOf(e.code); if (l >= 0) up(
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 addEventListener('resize', resize);
 
+// ------------------------------------------------------------ perspective + colour helpers
+const SMIN = .56, TOUCH = matchMedia('(pointer: coarse)').matches;
+let an = null, fbuf = null, eAvg = .3, beatP = 0, lastBeat = 0;
+const sAt = y => SMIN + (1 - SMIN) * (y / hitY);
+const px = (x, y) => x0 + fieldW / 2 + (x - x0 - fieldW / 2) * sAt(y);
+function poly(pts) { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(px(x, y), y) : g.moveTo(px(x, y), y)); g.closePath(); }
+function hexA(h, a) { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${Math.max(0, Math.min(1, a))})`; }
 // ------------------------------------------------------------ main loop
 let last = performance.now();
 function frame(nowMs) { try { frame2(nowMs); } finally { g.restore(); } }
@@ -311,63 +324,89 @@ function frame2(nowMs) {
     while (ni < notes.length && notes[ni].done && notes[ni].t < now - 1) ni++;
     if (now > chart.duration + .3) finish(true);
   }
+  // ---- music-reactive pulse (bass energy from the analyser)
+  if (an && state === 'play') { an.getByteFrequencyData(fbuf); const e = (fbuf[1] + fbuf[2] + fbuf[3]) / 765; eAvg += (e - eAvg) * Math.min(1, dt * 1.5);
+    if (e > eAvg * 1.18 && e > .35 && nowMs - lastBeat > 180) { beatP = 1; lastBeat = nowMs; } }
+  beatP = Math.max(0, beatP - dt * 4.5);
   // ---- draw
   g.save(); if (shakeT > 0) g.translate((Math.random() - .5) * 8 * shakeT / .18, (Math.random() - .5) * 8 * shakeT / .18);
   g.drawImage(bgTex, 0, 0, W, H);
-  g.fillStyle = 'rgba(10,4,14,.55)'; g.fillRect(x0, 0, fieldW, H);
-  for (let l = 0; l < 4; l++) { if (press[l]) { const gr = g.createLinearGradient(0, hitY, 0, hitY - H * .5); gr.addColorStop(0, COLORS[l] + '55'); gr.addColorStop(1, COLORS[l] + '00'); g.fillStyle = gr; g.fillRect(x0 + l * laneW, 0, laneW, hitY); } }
-  for (let l = 0; l < 4; l++) if (redT[l] > 0) { g.fillStyle = `rgba(255,60,60,${redT[l] * .22})`; g.fillRect(x0 + l * laneW, 0, laneW, H); }
-  if (state === 'play' && mult() >= 4) { const a = .35 + .25 * Math.sin(performance.now() / 120); g.strokeStyle = `rgba(255,61,154,${a})`; g.lineWidth = 6; g.strokeRect(x0 + 3, -10, fieldW - 6, H + 20); }
-  g.strokeStyle = 'rgba(255,255,255,.08)'; g.lineWidth = 2; for (let l = 1; l < 4; l++) { g.beginPath(); g.moveTo(x0 + l * laneW, 0); g.lineTo(x0 + l * laneW, H); g.stroke(); }
-  if (chart && state !== 'menu') {
-    const k = chart.bpm ? (now - chart.beat0) * chart.bpm / 60 : 0, ph = k - Math.floor(k), pulse = chart.bpm ? Math.max(0, 1 - ph * 4) : 0;
-    // hit line
-    g.fillStyle = `rgba(255,255,255,${.25 + pulse * .35})`; g.fillRect(x0, hitY - 2, fieldW, 4);
-    // notes
-    const th = laneW * .92;
+  const cx = x0 + fieldW / 2, scol = (SONGS.find(x => x.id === songId) || SONGS[0]).col;
+  // horizon glow behind the highway, breathes with the music
+  { const gr = g.createRadialGradient(cx, 0, 10, cx, 0, fieldW * .9); gr.addColorStop(0, hexA(scol, .22 + beatP * .25)); gr.addColorStop(1, hexA(scol, 0)); g.fillStyle = gr; g.fillRect(0, 0, W, H * .7); }
+  // highway (perspective: narrower far away)
+  poly([[x0, 0], [x0 + fieldW, 0], [x0 + fieldW, H], [x0, H]]); g.fillStyle = 'rgba(8,3,12,.72)'; g.fill();
+  for (let l = 0; l < 4; l++) { if (press[l]) { const gr = g.createLinearGradient(0, hitY, 0, hitY - H * .55); gr.addColorStop(0, hexA(COLORS[l], .38)); gr.addColorStop(1, hexA(COLORS[l], 0)); g.fillStyle = gr; poly([[x0 + l * laneW, hitY - H * .55], [x0 + (l + 1) * laneW, hitY - H * .55], [x0 + (l + 1) * laneW, hitY], [x0 + l * laneW, hitY]]); g.fill(); }
+    if (redT[l] > 0) { g.fillStyle = `rgba(255,60,60,${redT[l] * .22})`; poly([[x0 + l * laneW, 0], [x0 + (l + 1) * laneW, 0], [x0 + (l + 1) * laneW, H], [x0 + l * laneW, H]]); g.fill(); } }
+  g.lineWidth = 2; for (let l = 0; l <= 4; l++) { const xx = x0 + l * laneW, edge = l === 0 || l === 4; g.strokeStyle = edge ? hexA(scol, .35 + beatP * .4) : `rgba(255,255,255,${.07 + beatP * .06})`; g.lineWidth = edge ? 3 : 2; g.beginPath(); g.moveTo(px(xx, 0), 0); g.lineTo(px(xx, H), H); g.stroke(); }
+  if (state === 'play' && mult() >= 4) { const a = .35 + .25 * Math.sin(nowMs / 120); g.strokeStyle = `rgba(255,61,154,${a})`; g.lineWidth = 7; poly([[x0, 0], [x0 + fieldW, 0], [x0 + fieldW, H], [x0, H]]); g.stroke(); }
+  const playing = chart && (state === 'play' || state === 'pause' || state === 'end');
+  // ---- notes (or a demo stream behind the menu)
+  const th = laneW * .92;
+  const drawTileAt = (l, y, a = 1) => { const sc = sAt(y), w = (laneW - 4) * sc, h = th * sc; g.globalAlpha = a * Math.min(1, Math.max(0, (y + h * .5) / (H * .12))); g.drawImage(tileTex[l], px(laneX(l), y) - w / 2, y - h / 2, w, h); g.globalAlpha = 1; };
+  if (playing) {
     for (let i = ni; i < notes.length; i++) { const n = notes[i]; if (n.t - now > TT * 1.05) break; if (n.done && !n.holding && n.res !== 'm') continue;
-      const yHead = hitY - (n.t - now) / TT * hitY, x = x0 + n.lane * laneW + 2; g.globalAlpha = Math.min(1, Math.max(0, (yHead + laneW * .4) / (H * .1)));
-      if (n.d > 0) { const yTail = hitY - (n.t + n.d - now) / TT * hitY, top = yTail - th / 2, bot = n.holding ? hitY : yHead;
-        if (bot > top) { g.save(); g.globalAlpha = n.res === 'm' ? .3 : 1; g.fillStyle = hatchPat[n.lane]; roundRect(g, x + laneW * .16, top, laneW - 4 - laneW * .32, bot - top, 12); g.fill(); g.strokeStyle = DARK; g.lineWidth = 3; g.stroke(); g.restore(); }
-        if (!n.holding) { g.globalAlpha = n.res === 'm' ? .3 : 1; g.drawImage(tileTex[n.lane], x, yHead - th / 2, laneW - 4, th); g.globalAlpha = 1; }
-        else { g.drawImage(tileTex[n.lane], x, hitY - th / 2, laneW - 4, th); }
-      } else { if (n.res === 'm') g.globalAlpha = .3; g.drawImage(tileTex[n.lane], x, yHead - th / 2, laneW - 4, th); g.globalAlpha = 1; }
+      const yHead = hitY - (n.t - now) / TT * hitY, fade = n.res === 'm' ? .3 : 1;
+      if (n.d > 0) { const yTail = hitY - (n.t + n.d - now) / TT * hitY, top = yTail - th * sAt(yTail) / 2, bot = n.holding ? hitY : yHead, hw = (laneW - 4 - laneW * .32) / 2, lx = laneX(n.lane);
+        if (bot > top) { g.save(); g.globalAlpha = fade * Math.min(1, Math.max(0, (bot) / (H * .12))); poly([[lx - hw, Math.max(top, -50)], [lx + hw, Math.max(top, -50)], [lx + hw, bot], [lx - hw, bot]]);
+          g.fillStyle = hatchPat[n.lane]; g.fill(); if (n.holding) { g.fillStyle = hexA(COLORS[n.lane], .25 + beatP * .2); g.fill(); } g.strokeStyle = DARK; g.lineWidth = 3; g.stroke(); g.restore(); }
+        drawTileAt(n.lane, n.holding ? hitY : yHead, fade);
+      } else drawTileAt(n.lane, yHead, fade);
     }
-    g.globalAlpha = 1;
-    // pads
-    for (let l = 0; l < 4; l++) { const cx = laneX(l), r = laneW * .36 * (press[l] ? .9 : 1);
-      if (glow[l] > 0) { g.beginPath(); g.arc(cx, hitY, r * (1.15 + (1 - glow[l]) * .5), 0, Math.PI * 2); g.strokeStyle = COLORS[l]; g.globalAlpha = glow[l] * .8; g.lineWidth = 8; g.stroke(); g.globalAlpha = 1; }
-      g.beginPath(); g.arc(cx, hitY, r, 0, Math.PI * 2); g.fillStyle = press[l] ? COLORS[l] : 'rgba(255,255,255,.06)'; g.fill(); g.lineWidth = 4; g.strokeStyle = COLORS[l]; g.stroke(); }
-    // particles: little crayon stars / spirals / dashes
-    for (const p of parts) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 700 * dt; p.rot += dt * 6; const a = 1 - p.t / p.life; if (a <= 0) continue;
-      g.save(); g.globalAlpha = a; g.translate(p.x, p.y); g.rotate(p.rot); g.strokeStyle = p.col; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath();
-      if (p.k === 0) { for (let j = 0; j <= 10; j++) { const t = -Math.PI / 2 + j * Math.PI / 5, rr = j % 2 ? p.sz * .4 : p.sz; j ? g.lineTo(Math.cos(t) * rr, Math.sin(t) * rr) : g.moveTo(Math.cos(t) * rr, Math.sin(t) * rr); } }
-      else if (p.k === 1) { for (let j = 0; j < 12; j++) { const t = j / 11 * 3.5 * Math.PI, rr = p.sz * (.15 + .85 * j / 11); j ? g.lineTo(Math.cos(t) * rr, Math.sin(t) * rr) : g.moveTo(Math.cos(t) * rr, Math.sin(t) * rr); } }
-      else { g.moveTo(-p.sz, 0); g.lineTo(p.sz, 0); }
-      g.stroke(); g.restore(); }
-    parts = parts.filter(p => p.t < p.life);
+  } else { // attract mode: slow demo tiles behind the menu
+    const T = nowMs / 1000, step = .42;
+    for (let k = Math.floor(T / step) - 1; k < Math.floor(T / step) + 12; k++) { const y = hitY - (k * step - T) / 1.9 * hitY; if (y < -th || y > H + th) continue; const l = Math.abs((k * 7 + (k >> 2) * 3) % 4); drawTileAt(l, y, .55); }
+  }
+  // ---- neon hit bar
+  { const gr = g.createLinearGradient(x0, 0, x0 + fieldW, 0); COLORS.forEach((c, i) => gr.addColorStop(i / 3, c));
+    g.strokeStyle = gr; g.globalAlpha = .22 + beatP * .3; g.lineWidth = 12; g.beginPath(); g.moveTo(x0, hitY); g.lineTo(x0 + fieldW, hitY); g.stroke();
+    g.globalAlpha = .85; g.lineWidth = 3; g.stroke(); g.globalAlpha = 1; }
+  // ---- pads
+  for (let l = 0; l < 4; l++) { const cxl = laneX(l), r = laneW * .36 * (press[l] ? .9 : 1) * (1 + beatP * .04);
+    if (glow[l] > 0) { g.beginPath(); g.arc(cxl, hitY, r * (1.15 + (1 - glow[l]) * .6), 0, Math.PI * 2); g.strokeStyle = COLORS[l]; g.globalAlpha = glow[l] * .8; g.lineWidth = 8; g.stroke(); g.globalAlpha = 1; }
+    g.beginPath(); g.arc(cxl, hitY, r, 0, Math.PI * 2);
+    if (press[l]) { g.fillStyle = COLORS[l]; g.fill(); } else { const gr = g.createRadialGradient(cxl, hitY - r * .4, r * .1, cxl, hitY, r); gr.addColorStop(0, 'rgba(255,255,255,.14)'); gr.addColorStop(1, 'rgba(255,255,255,.02)'); g.fillStyle = gr; g.fill(); }
+    g.lineWidth = 5; g.strokeStyle = COLORS[l]; g.stroke(); g.lineWidth = 2; g.strokeStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.arc(cxl, hitY, r - 5, 0, Math.PI * 2); g.stroke();
+    if (!TOUCH) { g.font = `${Math.round(r * .55)}px Anton, Impact, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = press[l] ? DARK : hexA(COLORS[l], .7); g.fillText('DFJK'[l], cxl, hitY + 1); g.textBaseline = 'alphabetic'; } }
+  // ---- particles (additive so they glow)
+  g.globalCompositeOperation = 'lighter';
+  for (const p of parts) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 700 * dt; p.rot += dt * 6; const a = 1 - p.t / p.life; if (a <= 0) continue;
+    g.save(); g.globalAlpha = a; g.translate(p.x, p.y); g.rotate(p.rot); g.strokeStyle = p.col; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath();
+    if (p.k === 0) { for (let j = 0; j <= 10; j++) { const t = -Math.PI / 2 + j * Math.PI / 5, rr = j % 2 ? p.sz * .4 : p.sz; j ? g.lineTo(Math.cos(t) * rr, Math.sin(t) * rr) : g.moveTo(Math.cos(t) * rr, Math.sin(t) * rr); } }
+    else if (p.k === 1) { for (let j = 0; j < 12; j++) { const t = j / 11 * 3.5 * Math.PI, rr = p.sz * (.15 + .85 * j / 11); j ? g.lineTo(Math.cos(t) * rr, Math.sin(t) * rr) : g.moveTo(Math.cos(t) * rr, Math.sin(t) * rr); } }
+    else { g.moveTo(-p.sz, 0); g.lineTo(p.sz, 0); }
+    g.stroke(); g.restore(); }
+  g.globalCompositeOperation = 'source-over'; parts = parts.filter(p => p.t < p.life);
+  if (playing) {
     // judgement popups
     for (const p of pops) { p.t += dt; const a = 1 - p.t / .6; if (a <= 0) continue; g.save(); g.globalAlpha = a; const s = 1 + Math.max(0, .25 - p.t) * 1.6; g.font = `${Math.round(laneW * .2)}px Anton, Impact, sans-serif`; const hw = g.measureText(p.txt).width / 2 * s + 6;
-      g.translate(Math.min(Math.max(p.x, hw), W - hw), p.y - p.t * 25); g.rotate(-.06); g.scale(s, s); g.textAlign = 'center'; g.lineWidth = 5; g.strokeStyle = DARK; g.strokeText(p.txt, 0, 0); g.fillStyle = p.col; g.fillText(p.txt, 0, 0); if (p.sub) { g.font = `700 ${Math.round(laneW * .12)}px Manrope, sans-serif`; g.fillStyle = 'rgba(255,255,255,.8)'; g.fillText(p.sub, 0, laneW * .17); } g.restore(); }
+      g.translate(Math.min(Math.max(p.x, hw), W - hw), p.y - p.t * 25); g.rotate(-.06); g.scale(s, s); g.textAlign = 'center'; g.lineWidth = 5; g.strokeStyle = DARK; g.strokeText(p.txt, 0, 0); g.fillStyle = p.col; g.fillText(p.txt, 0, 0);
+      if (p.sub) { g.font = `700 ${Math.round(laneW * .12)}px Manrope, sans-serif`; g.fillStyle = 'rgba(255,255,255,.8)'; g.fillText(p.sub, 0, laneW * .17); } g.restore(); }
     pops = pops.filter(p => p.t < .6);
-    // HUD
-    const top = Math.max(14, (window.visualViewport ? 0 : 0) + 14);
-    g.textAlign = 'left'; g.font = `${Math.round(Math.min(34, W * .08))}px Anton, Impact, sans-serif`; g.fillStyle = '#fff'; g.fillText(score.toLocaleString('tr-TR'), x0 + 10, top + 30);
-    if (combo >= 5) { g.font = `${Math.round(Math.min(22, W * .05))}px Anton, Impact, sans-serif`; g.fillStyle = '#ffd23f'; g.fillText(`${combo} KOMBO${mult() > 1 ? '  x' + mult() : ''}`, x0 + 10, top + 56); }
-    // energy + progress
-    const bw = fieldW - 80; g.fillStyle = 'rgba(255,255,255,.12)'; roundRect(g, x0 + 10, top + 66, bw * .6, 8, 4); g.fill();
-    g.fillStyle = health > .3 ? '#7bdc3a' : '#ff5a5a'; roundRect(g, x0 + 10, top + 66, Math.max(0, bw * .6 * health), 8, 4); g.fill();
-    g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(x0, H - 4, fieldW, 4); g.fillStyle = '#ff3d9a'; g.fillRect(x0, H - 4, fieldW * Math.max(0, Math.min(1, now / chart.duration)), 4);
-    // lyrics
+    // ---- HUD: progress along the very top, score card, combo badge, energy
+    const top = 12, fs = Math.round(Math.min(34, W * .085));
+    g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(0, 0, W, 4); g.fillStyle = scol; g.fillRect(0, 0, W * Math.max(0, Math.min(1, now / chart.duration)), 4);
+    const cardW = Math.min(210, W * .48); g.fillStyle = 'rgba(10,4,14,.55)'; roundRect(g, 10, top, cardW, combo >= 5 ? 92 : 64, 14); g.fill();
+    g.textAlign = 'left'; g.font = `${fs}px Anton, Impact, sans-serif`; g.fillStyle = '#fff'; g.fillText(score.toLocaleString('tr-TR'), 22, top + fs + 4);
+    const ew = cardW - 24, hc = health > .5 ? '#7bdc3a' : health > .25 ? '#ffd23f' : '#ff5a5a';
+    g.fillStyle = 'rgba(255,255,255,.12)'; roundRect(g, 22, top + fs + 14, ew, 7, 4); g.fill(); g.fillStyle = hc; roundRect(g, 22, top + fs + 14, Math.max(0, ew * health), 7, 4); g.fill();
+    if (combo >= 5) { const cs = Math.round(Math.min(22, W * .052)); g.font = `${cs}px Anton, Impact, sans-serif`; g.fillStyle = '#ffd23f'; g.fillText(`${combo} KOMBO`, 22, top + fs + 46);
+      if (mult() > 1) { const tw = g.measureText(`${combo} KOMBO`).width, bx = 22 + tw + 22, by = top + fs + 39; g.beginPath(); g.arc(bx, by, cs * .78, 0, Math.PI * 2); g.fillStyle = '#ff3d9a'; g.fill(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = `${Math.round(cs * .8)}px Anton, Impact, sans-serif`; g.fillText('x' + mult(), bx, by + cs * .3); g.textAlign = 'left'; } }
+    // lyrics (karaoke line)
     const L = lyrics.find(l => now >= l.s - .3 && now <= l.e + .4);
-    if (L) { g.font = `600 ${Math.round(Math.min(18, W * .042))}px Manrope, sans-serif`; g.textAlign = 'center'; const words = L.w, sp = ' ';
-      const full = words.map(w => w.w).join(sp), tw = g.measureText(full).width; let x = W / 2 - tw / 2; const y = top + 100;
-      g.textAlign = 'left'; for (const w of words) { g.fillStyle = now >= w.s ? '#ffd23f' : 'rgba(255,255,255,.55)'; g.fillText(w.w, x, y); x += g.measureText(w.w + sp).width; } }
+    if (L) { g.font = `700 ${Math.round(Math.min(18, W * .044))}px Manrope, sans-serif`; const words = L.w, sp = ' ';
+      const full = words.map(w => w.w).join(sp), tw = g.measureText(full).width; let x = W / 2 - tw / 2; const y = top + (combo >= 5 ? 122 : 94);
+      g.fillStyle = 'rgba(10,4,14,.5)'; roundRect(g, x - 12, y - 20, tw + 24, 30, 15); g.fill();
+      g.textAlign = 'left'; for (const w of words) { g.fillStyle = now >= w.s ? '#ffd23f' : 'rgba(255,255,255,.6)'; g.fillText(w.w, x, y); x += g.measureText(w.w + sp).width; } }
     if (banner) { banner.t += dt; const a = Math.min(1, (1.1 - banner.t) * 3); if (a > 0) { g.save(); g.globalAlpha = a; g.translate(W / 2, H * .38); g.rotate(-.05); const sc = 1 + Math.max(0, .2 - banner.t) * 2; g.scale(sc, sc);
       g.font = `${Math.round(laneW * .5)}px Anton, Impact, sans-serif`; g.textAlign = 'center'; g.lineWidth = 9; g.strokeStyle = DARK; g.strokeText(banner.txt, 0, 0); g.fillStyle = '#ff3d9a'; g.fillText(banner.txt, 0, 0); g.restore(); } else banner = null; }
-    if (state === 'play' && now < resumeAt) { const n = Math.ceil(resumeAt - now); g.font = `${Math.round(laneW * .9)}px Anton, Impact, sans-serif`; g.textAlign = 'center'; g.fillStyle = '#ffd23f'; g.strokeStyle = DARK; g.lineWidth = 8; g.strokeText(String(n), W / 2, H * .45); g.fillText(String(n), W / 2, H * .45); }
-    // lead-in countdown
-    if (state === 'play' && now < 0) { const n = Math.ceil(-now); g.font = `${Math.round(laneW * .9)}px Anton, Impact, sans-serif`; g.textAlign = 'center'; g.fillStyle = '#ffd23f'; g.strokeStyle = DARK; g.lineWidth = 8; const s = n > 2 ? 'HAZIR' : String(n); g.strokeText(s, W / 2, H * .45); g.fillText(s, W / 2, H * .45); }
+    // countdowns (song start and after pause)
+    const cdTo = state === 'play' && now < 0 ? 0 : state === 'play' && now < resumeAt ? resumeAt : null;
+    if (cdTo !== null) { const left = cdTo - now, n = Math.ceil(left), f = left - Math.floor(left), s = 1 + f * .35, R = laneW * .75;
+      g.save(); g.translate(W / 2, H * .44); g.beginPath(); g.arc(0, 0, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * f); g.strokeStyle = scol; g.lineWidth = 8; g.lineCap = 'round'; g.stroke();
+      g.scale(s, s); g.font = `${Math.round(laneW * .8)}px Anton, Impact, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 8; g.strokeStyle = DARK; const txt = n > 2 ? 'HAZIR' : String(n);
+      if (n > 2) g.font = `${Math.round(laneW * .45)}px Anton, Impact, sans-serif`; g.strokeText(txt, 0, 0); g.fillStyle = '#ffd23f'; g.fillText(txt, 0, 0); g.restore(); g.textBaseline = 'alphabetic';
+      if (now < 0) { const S = SONGS.find(x => x.id === songId); g.font = `700 ${Math.round(Math.min(20, W * .05))}px Manrope, sans-serif`; g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText('♪ OD Band — ' + S.title, W / 2, H * .44 + R + 40); } }
   }
 }
 
