@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#140a16">
+<meta name="theme-color" content="#141012">
 <title>OD Hero — OD Band ritim oyunu</title>
 <meta name="description" content="OD Band ritim oyunu: şarkının ritmine dokun, uzun notaları basılı tut.">
 <meta property="og:type" content="website"><meta property="og:url" content="https://odband.love/OdHero/">
@@ -12,69 +12,93 @@
 <meta property="og:site_name" content="OD Band"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="OD Hero — OD Band ritim oyunu"><meta name="twitter:image" content="https://odband.love/OdHero/og_odhero1.jpg">
 <link rel="icon" href="../julfoa6ba8/assets/icon.png">
 <style>
+/* OD Band logosunun dili: siyah + kemik beyazı + kan kırmızısı, fanzin/kolaj, fidye notu harfleri, pürüzlü fırça lekeleri, yıldızlar */
 @font-face { font-family: Anton; src: url(../julfoa6ba8/assets/Anton-Regular.ttf); font-display: swap; }
 @font-face { font-family: Manrope; src: url(../julfoa6ba8/assets/Manrope.ttf); font-display: swap; }
+@font-face { font-family: Pirata; src: url(fonts/PirataOne-Regular.ttf); font-display: swap; }      /* OFL */
+@font-face { font-family: Elite; src: url(fonts/SpecialElite-Regular.ttf); font-display: swap; }    /* Apache 2.0 */
+:root { --ink: #141012; --bone: #efe8dc; --red: #d8182f; --red2: #ff2d46; --paper: #e6ddcf; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; height: 100%; background: #140a16; color: #fff; font-family: Manrope, system-ui, sans-serif; overflow: hidden; overscroll-behavior: none;
+html, body { margin: 0; height: 100%; background: var(--ink); color: var(--bone); font-family: Manrope, system-ui, sans-serif; overflow: hidden; overscroll-behavior: none;
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 input { -webkit-user-select: text; user-select: text; }
 canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
-.ov { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 22px; text-align: center; overflow-y: auto; justify-content: safe center;
-  background: radial-gradient(120% 80% at 50% 30%, rgba(60,20,70,.55), rgba(20,10,22,.94)); z-index: 5; }
+.ov { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 22px; text-align: center; overflow-y: auto; justify-content: safe center;
+  background: radial-gradient(110% 70% at 50% 25%, rgba(40,10,14,.55), rgba(14,10,11,.95)); z-index: 5; }
+.ov::before { content: ''; position: fixed; inset: 0; pointer-events: none; opacity: .13; mix-blend-mode: screen; z-index: -1;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+#menu, #set, #lb, #cal { background: radial-gradient(110% 70% at 50% 25%, rgba(60,8,16,.35), rgba(14,10,11,.8)); }
 .hide { display: none !important; }
-#menu, #set, #lb, #cal { background: radial-gradient(120% 80% at 50% 30%, rgba(60,20,70,.35), rgba(20,10,22,.78)); }
+.ov > * { flex-shrink: 0; }
+
+/* başlık: fidye notu harfleri + arkada kırmızı fırça lekesi ve yıldızlar */
+.title { position: relative; display: flex; gap: 3px; align-items: center; justify-content: center; flex-wrap: wrap; margin: 4px 0 2px; padding: 10px 18px; }
+.title .splash { position: absolute; left: -22px; top: -10px; width: calc(100% + 44px); height: calc(100% + 20px); z-index: 0; pointer-events: none; }
+.title .l { position: relative; z-index: 1; display: inline-block; line-height: 1; padding: .08em .12em .02em; box-shadow: 3px 3px 0 var(--ink); animation: drop .5s cubic-bezier(.2,1.5,.4,1) backwards; }
+.title .sp { width: .35em; }
+.title .star { position: absolute; z-index: 1; color: var(--ink); font-size: 26px; text-shadow: 1px 1px 0 var(--bone); }
+@keyframes drop { from { transform: translateY(-30px) rotate(-30deg) scale(.4); opacity: 0; } }
+.big-t { font-size: clamp(44px, 12vw, 76px); } .mid-t { font-size: clamp(34px, 9vw, 52px); }
+
+.logo { width: min(30vw, 130px); filter: drop-shadow(0 6px 14px rgba(0,0,0,.6)); }
+.seg { display: flex; gap: 0; border: 3px solid var(--ink); background: var(--bone); box-shadow: 4px 4px 0 var(--red); transform: rotate(-1deg); }
+.seg button { font: 400 19px Anton, Impact, sans-serif; letter-spacing: 1px; color: var(--ink); background: transparent; border: 0; padding: 8px 16px; cursor: pointer; }
+.seg button + button { border-left: 3px solid var(--ink); }
+.seg button.on { background: var(--red); color: var(--bone); }
+.big { font-family: Anton, Impact, sans-serif; font-size: 32px; letter-spacing: 2px; color: var(--bone); background: var(--red); border: 4px solid var(--ink); border-radius: 3px; padding: 8px 46px 6px;
+  box-shadow: 6px 6px 0 var(--ink), 6px 6px 0 2px var(--bone); cursor: pointer; transform: rotate(-2deg);
+  clip-path: polygon(0 4%, 9% 0, 23% 3%, 41% 0, 63% 2%, 82% 0, 100% 3%, 99% 52%, 100% 97%, 84% 100%, 61% 97%, 38% 100%, 17% 97%, 0 100%, 1% 48%); }
+.big:active { transform: translate(3px, 3px) rotate(-2deg); box-shadow: 2px 2px 0 var(--ink); }
+.big[disabled] { opacity: .45; }
+.small { font: 400 14px Elite, 'Courier New', monospace; color: var(--ink); background: var(--bone); border: 0; border-radius: 1px; padding: 8px 12px 7px; cursor: pointer; text-decoration: none;
+  box-shadow: 3px 3px 0 var(--red); transform: rotate(-1deg); display: inline-block; }
+.small:nth-child(2n) { transform: rotate(1.2deg); }
+.small:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--red); }
+.how { font: 400 13px/1.5 Elite, 'Courier New', monospace; opacity: .8; max-width: 320px; }
+.how b { color: var(--red2); font-weight: 400; }
+.best { font: 400 13px Elite, monospace; opacity: .85; min-height: 18px; }
+.row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.set { font: 400 14px Elite, monospace; display: flex; align-items: center; gap: 10px; }
+.set input { width: 150px; accent-color: var(--red); }
+.songs { display: flex; flex-direction: column; gap: 7px; width: min(90vw, 340px); }
+.songs button { display: flex; align-items: center; gap: 10px; font: 400 21px Anton, Impact, sans-serif; letter-spacing: .5px; color: var(--ink); text-align: left; background: var(--paper);
+  border: 0; padding: 6px 12px 5px; cursor: pointer; box-shadow: 3px 3px 0 rgba(0,0,0,.6); transition: transform .12s;
+  clip-path: polygon(0 6%, 30% 0, 70% 5%, 100% 0, 99% 50%, 100% 95%, 66% 100%, 33% 94%, 0 100%, 1% 50%); }
+.songs button:nth-child(odd) { transform: rotate(-.7deg); } .songs button:nth-child(even) { transform: rotate(.6deg); }
+.songs button:active { transform: scale(.97); }
+.songs button .n { flex: 1; } .songs button .d { font: 400 12px Elite, monospace; opacity: .65; letter-spacing: 0; }
+.songs button .s { font: 400 12px Elite, monospace; color: var(--red); letter-spacing: 0; }
+.songs button i { font-style: normal; width: 18px; text-align: center; color: var(--red); font-size: 16px; }
+.songs button.on { background: var(--red); color: var(--bone); }
+.songs button.on i, .songs button.on .s { color: var(--ink); }
+input.nm { font: 400 16px Elite, monospace; color: var(--ink); background: var(--bone); border: 3px solid var(--ink); border-radius: 2px; padding: 8px 10px; width: 170px; box-shadow: 3px 3px 0 var(--red); }
+ol.lbl { list-style: none; margin: 0; padding: 0; width: min(90vw, 350px); max-height: 46vh; overflow-y: auto; text-align: left; }
+ol.lbl li { display: flex; gap: 10px; align-items: center; padding: 6px 10px; font: 400 15px Elite, monospace; color: var(--ink); background: var(--paper); margin-bottom: 5px; box-shadow: 2px 2px 0 rgba(0,0,0,.55); }
+ol.lbl li:nth-child(odd) { transform: rotate(-.4deg); } ol.lbl li:nth-child(even) { transform: rotate(.4deg); }
+ol.lbl li b { width: 28px; font: 400 22px Pirata, serif; color: var(--red); }
+ol.lbl li span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } ol.lbl li em { font-style: normal; opacity: .6; font-size: 12px; }
+ol.lbl li.me { background: var(--red); color: var(--bone); } ol.lbl li.me b { color: var(--ink); }
+ol.lbl li.empty { justify-content: center; opacity: .8; }
+.lbsel { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; }
+.lbsel select { font: 400 15px Elite, monospace; color: var(--ink); background: var(--bone); border: 3px solid var(--ink); border-radius: 2px; padding: 6px 8px; }
+.score { font-family: Anton, Impact, sans-serif; font-size: 66px; line-height: 1; color: var(--bone); text-shadow: 4px 4px 0 var(--red); }
+.stars { font-size: 44px; letter-spacing: 8px; color: var(--red2); -webkit-text-stroke: 2px var(--ink); text-shadow: 3px 3px 0 var(--bone); }
+.stars .off { color: transparent; -webkit-text-stroke: 2px rgba(239,232,220,.35); text-shadow: none; }
 .stars span { display: inline-block; animation: starpop .45s cubic-bezier(.2,1.6,.4,1) backwards; } .stars span:nth-child(2) { animation-delay: .25s; } .stars span:nth-child(3) { animation-delay: .5s; }
 @keyframes starpop { from { transform: scale(0) rotate(-40deg); opacity: 0; } }
-.res h2, #grade { animation: starpop .5s cubic-bezier(.2,1.6,.4,1) backwards; } #grade { animation-delay: .7s; }
-.songs button { transition: transform .12s, background .2s; } .songs button:active { transform: scale(.97); }
-h1 { animation: wob 3.2s ease-in-out infinite; } @keyframes wob { 50% { transform: rotate(-1deg) scale(1.03); } }
-.logo { width: min(34vw, 150px); filter: drop-shadow(0 6px 18px rgba(0,0,0,.5)); }
-h1 { font-family: Anton, Impact, sans-serif; font-weight: 400; font-size: clamp(46px, 12vw, 84px); line-height: .9; margin: 0; letter-spacing: 1px;
-  color: #ffd23f; text-shadow: 4px 4px 0 #ff3d9a, 8px 8px 0 rgba(0,0,0,.35); transform: rotate(-3deg); }
-.song { font-size: 15px; opacity: .85; margin-top: -2px; }
-.song b { color: #ffd23f; }
-.seg { display: flex; gap: 8px; background: rgba(255,255,255,.08); padding: 6px; border-radius: 16px; }
-.seg button { font: 700 15px Manrope, sans-serif; color: #fff; background: transparent; border: 0; padding: 10px 16px; border-radius: 12px; cursor: pointer; }
-.seg button.on { background: #fff; color: #140a16; }
-.big { font-family: Anton, Impact, sans-serif; font-size: 30px; letter-spacing: 1px; color: #140a16; background: #ffd23f; border: 0; border-radius: 18px; padding: 12px 44px;
-  box-shadow: 0 6px 0 #c4142c, 0 10px 24px rgba(0,0,0,.4); cursor: pointer; transform: rotate(-1.5deg); }
-.big:active { transform: translateY(4px) rotate(-1.5deg); box-shadow: 0 2px 0 #c4142c; }
-.big[disabled] { opacity: .5; }
-.small { font: 600 13px Manrope, sans-serif; color: #fff; background: rgba(255,255,255,.1); border: 0; border-radius: 12px; padding: 9px 14px; cursor: pointer; text-decoration: none; }
-.how { font-size: 13px; line-height: 1.5; opacity: .8; max-width: 320px; }
-.best { font-size: 13px; opacity: .75; min-height: 18px; }
-.row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
-.set { font-size: 13px; display: flex; align-items: center; gap: 10px; opacity: .85; }
-.set input { width: 150px; accent-color: #ffd23f; }
-.res h2 { font-family: Anton, Impact, sans-serif; font-weight: 400; font-size: 52px; margin: 0; color: #ffd23f; text-shadow: 3px 3px 0 #ff3d9a; transform: rotate(-2deg); }
-.score { font-family: Anton, Impact, sans-serif; font-size: 64px; line-height: 1; }
-.stars { font-size: 42px; letter-spacing: 6px; color: #ffd23f; text-shadow: 0 0 18px rgba(255,210,63,.5); }
-.stars .off { color: rgba(255,255,255,.18); text-shadow: none; }
-.stats { display: grid; grid-template-columns: repeat(3, auto); gap: 6px 20px; font-size: 14px; }
-.stats b { display: block; font-family: Anton, Impact, sans-serif; font-weight: 400; font-size: 24px; }
-.rec { color: #7bdc3a; font-weight: 800; letter-spacing: .5px; }
-#pauseBtn { position: fixed; top: max(12px, env(safe-area-inset-top)); right: 12px; z-index: 4; width: 44px; height: 44px; border-radius: 14px; border: 0;
-  background: rgba(255,255,255,.12); color: #fff; font-size: 18px; cursor: pointer; }
-#load { font-size: 13px; opacity: .7; min-height: 18px; }
-.songs { display: flex; flex-direction: column; gap: 6px; width: min(92vw, 360px); }
-.songs button { display: flex; align-items: center; gap: 10px; font: 700 15px Manrope, sans-serif; color: #fff; text-align: left; background: rgba(255,255,255,.07);
-  border: 2px solid transparent; border-radius: 12px; padding: 8px 12px; cursor: pointer; }
-.songs button .n { flex: 1; } .songs button .d { font-weight: 500; font-size: 12px; opacity: .6; } .songs button .s { font-size: 11px; color: #ffd23f; font-weight: 700; }
-.songs button.on { border-color: #ffd23f; background: rgba(255,210,63,.14); }
-.songs button i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
-input.nm { font: 700 16px Manrope, sans-serif; color: #140a16; background: #fff; border: 0; border-radius: 12px; padding: 10px 12px; width: 170px; }
-ol.lbl { list-style: none; margin: 0; padding: 0; width: min(92vw, 360px); max-height: 46vh; overflow-y: auto; text-align: left; }
-ol.lbl li { display: flex; gap: 10px; align-items: center; padding: 7px 10px; border-radius: 10px; font-size: 14px; }
-ol.lbl li:nth-child(odd) { background: rgba(255,255,255,.05); }
-ol.lbl li b { width: 26px; font-family: Anton, Impact, sans-serif; font-weight: 400; color: #ffd23f; }
-ol.lbl li span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } ol.lbl li em { font-style: normal; opacity: .55; font-size: 12px; }
-ol.lbl li.me { background: rgba(123,220,58,.22); }
-ol.lbl li.empty { justify-content: center; opacity: .6; }
-.lbsel { font-size: 13px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; }
-.lbsel select { font: 700 14px Manrope, sans-serif; border-radius: 10px; padding: 7px 8px; border: 0; }
-@media (max-height: 700px) { .logo { width: 96px; } .how { font-size: 12px; } #menu { gap: 9px; } }
-@media (max-height: 600px) { .logo { display: none; } .songs button { padding: 6px 12px; } }
-.credit { position: fixed; bottom: max(10px, env(safe-area-inset-bottom)); font-size: 11px; opacity: .45; }
+#grade { font: 400 34px Pirata, serif; color: var(--bone); background: var(--ink); border: 3px solid var(--bone); padding: 0 14px; transform: rotate(3deg); animation: starpop .5s .7s cubic-bezier(.2,1.6,.4,1) backwards; }
+#grade:empty { display: none; }
+.stats { display: grid; grid-template-columns: repeat(3, auto); gap: 6px 20px; font: 400 13px Elite, monospace; }
+.stats b { display: block; font-family: Anton, Impact, sans-serif; font-weight: 400; font-size: 25px; color: var(--bone); }
+.rec { font: 400 22px Anton, Impact, sans-serif; letter-spacing: 1px; color: var(--ink); background: var(--bone); padding: 2px 12px; transform: rotate(-3deg); box-shadow: 3px 3px 0 var(--red); }
+.rec:empty { display: none; }
+#tip { display: flex; flex-direction: column; align-items: center; gap: 8px; } #tip:empty { display: none; }
+#pauseBtn { position: fixed; top: max(12px, env(safe-area-inset-top)); right: 12px; z-index: 4; width: 44px; height: 44px; border: 3px solid var(--ink); border-radius: 3px;
+  background: var(--bone); color: var(--ink); font-size: 16px; cursor: pointer; box-shadow: 3px 3px 0 var(--red); }
+#load { font: 400 13px Elite, monospace; opacity: .7; min-height: 18px; }
+#calPad { width: min(80vw, 320px); height: 170px; border: 4px solid var(--ink); background: var(--red); color: var(--bone); font: 400 36px Anton, Impact, sans-serif; letter-spacing: 2px; cursor: pointer; box-shadow: 6px 6px 0 var(--bone); transform: rotate(-1deg); }
+@media (max-height: 700px) { .logo { width: 88px; } .how { font-size: 12px; } #menu { gap: 9px; } .big-t { font-size: 44px; } }
+@media (max-height: 600px) { .logo { display: none; } .songs button { padding: 4px 12px; font-size: 18px; } }
 </style></head>
 <body>
 <canvas id="c"></canvas>
@@ -82,7 +106,7 @@ ol.lbl li.empty { justify-content: center; opacity: .6; }
 
 <div id="menu" class="ov">
   <img class="logo" src="../julfoa6ba8/assets/logo_red.png" alt="OD Band">
-  <h1>OD HERO</h1>
+  <div class="title big-t" data-t="OD HERO"></div>
   <div class="songs" id="songs"></div>
   <div class="seg" id="diff">
     <button data-d="kolay">Kolay</button><button data-d="normal" class="on">Normal</button><button data-d="zor">Zor</button>
@@ -91,44 +115,44 @@ ol.lbl li.empty { justify-content: center; opacity: .6; }
   <button class="big" id="go" disabled>BAŞLA</button>
   <div id="load">Şarkı yükleniyor…</div>
   <div class="how">Karolar alttaki çizgiye gelince <b>dokun</b>. Uzun karolara <b>basılı tut</b>.<br>Bilgisayarda: <b>D F J K</b> tuşları.</div>
-  <div class="row"><button class="small" id="lbBtn">🏆 Skor tablosu</button><button class="small" id="setBtn">⚙ Ayarlar</button><a class="small" href="../julfoa6ba8/">Koşu oyununu oyna →</a></div>
+  <div class="row"><button class="small" id="lbBtn">★ Skor tablosu</button><button class="small" id="setBtn">✱ Ayarlar</button><a class="small" href="../julfoa6ba8/">Koşu oyununu oyna →</a></div>
 </div>
 
 <div id="set" class="ov hide">
-  <h1 style="font-size:54px">AYARLAR</h1>
+  <div class="title mid-t" data-t="AYARLAR"></div>
   <div class="set">Karo hızı <input id="spd" type="range" min="0.7" max="1.6" step="0.1"> <span id="spdV"></span></div>
   <div class="set">Ses gecikmesi <input id="lat" type="range" min="-250" max="250" step="10"> <span id="latV"></span></div>
   <div class="how">Kulaklıkla (özellikle Bluetooth) notalar sesten geç geliyorsa gecikmeyi artır. En kolayı otomatik test:</div>
-  <button class="small" id="calBtn">🎧 Gecikme testi yap</button>
+  <button class="small" id="calBtn">Gecikme testi yap →</button>
   <label class="set" style="justify-content:center"><input type="checkbox" id="vib" style="width:auto"> Titreşim</label>
   <div class="row"><button class="big" id="setClose">TAMAM</button></div>
 </div>
 
 <div id="cal" class="ov hide">
-  <h1 style="font-size:48px">GECİKME TESTİ</h1>
+  <div class="title mid-t" data-t="GECİKME TESTİ"></div>
   <div class="how" id="calTxt">Kulaklığını tak. Başla'ya bas, her <b>tık</b> sesinde aşağıdaki alana dokun.</div>
-  <button id="calPad" style="width:min(80vw,320px);height:180px;border-radius:24px;border:4px solid #ffd23f;background:rgba(255,210,63,.1);color:#ffd23f;font:400 34px Anton,Impact,sans-serif;cursor:pointer">BAŞLA</button>
+  <button id="calPad">BAŞLA</button>
   <div class="best" id="calRes"></div>
   <div class="row"><button class="small" id="calClose">Geri</button></div>
 </div>
 
 <div id="lb" class="ov hide">
-  <h1 style="font-size:54px">SKORLAR</h1>
+  <div class="title mid-t" data-t="SKORLAR"></div>
   <div class="lbsel"><select id="lbSong"></select><select id="lbDiff"><option value="kolay">Kolay</option><option value="normal">Normal</option><option value="zor">Zor</option></select></div>
   <ol class="lbl" id="lbList"></ol>
   <div class="row"><button class="small" id="lbClose">Kapat</button></div>
 </div>
 
 <div id="pause" class="ov hide">
-  <h1 style="font-size:64px">DURAKLADI</h1>
+  <div class="title mid-t" data-t="DURAKLADI"></div>
   <div class="row"><button class="big" id="resume">DEVAM</button></div>
   <div class="row"><button class="small" id="restart">Baştan başla</button><button class="small" id="toMenu">Menü</button></div>
 </div>
 
 <div id="end" class="ov res hide">
-  <h2 id="endT">BİTTİ!</h2>
+  <div class="title mid-t" id="endT" data-t="BİTTİ!"></div>
   <div class="stars" id="stars"></div>
-  <div id="grade" style="font:400 30px Anton,Impact,sans-serif;color:#fff;margin-top:-8px"></div>
+  <div id="grade"></div>
   <div class="score" id="endScore">0</div>
   <div id="rec" class="rec"></div>
   <div class="stats">
@@ -147,17 +171,17 @@ ol.lbl li.empty { justify-content: center; opacity: .6; }
 'use strict';
 const $ = id => document.getElementById(id);
 const cv = $('c'), g = cv.getContext('2d');
-const COLORS = ['#ff3d9a', '#ffd23f', '#3ec6ff', '#7bdc3a'], DARK = '#1b0f22', KEYS = ['KeyD', 'KeyF', 'KeyJ', 'KeyK'];
+const COLORS = ['#e8213b', '#efe8dc', '#ff4a5f', '#d6ccbd'], DARK = '#141012', LIGHT_LANE = [false, true, false, true], KEYS = ['KeyD', 'KeyF', 'KeyJ', 'KeyK'];
 const TRAVEL = { kolay: 1.9, normal: 1.55, zor: 1.25 }, DRAIN = { kolay: .05, normal: .075, zor: .095 };
 const AUTO = location.hash.includes('auto'); // QA: otomatik oynatıcı
 const WIN_P = .065, WIN_G = .13, WIN_MISS = .16;
 let W = 0, H = 0, DPR = 1, laneW = 0, hitY = 0, x0 = 0, fieldW = 0;
 const SONGS = [ // her şarkı iki parça: enstrüman + vokal (kaçırılan notanın sesi kısılır)
-  { id: 'burdayim', title: 'Burdayım', col: '#ff3d9a' },
-  { id: 'ask-icinden', title: 'Aşk İçinden', col: '#ffd23f' },
-  { id: 'eminonu', title: 'Eminönü', col: '#3ec6ff' },
-  { id: 'izlerim', title: 'İzlerim', col: '#7bdc3a' },
-  { id: 'kanada', title: 'Kanada', col: '#9a6bff' },
+  { id: 'burdayim', title: 'Burdayım', col: '#ff2d46' },
+  { id: 'ask-icinden', title: 'Aşk İçinden', col: '#ff6a3d' },
+  { id: 'eminonu', title: 'Eminönü', col: '#efe8dc' },
+  { id: 'izlerim', title: 'İzlerim', col: '#ff4f8b' },
+  { id: 'kanada', title: 'Kanada', col: '#d8182f' },
 ];
 const LB = { url: 'https://qmavlkuhxapntdgqikia.supabase.co', key: 'sb_publishable_CMbG9Qpc9A7xdGIxvAugyg_xmPdJp-A' }; // yalnız okuma + ekleme (RLS)
 const CACHE = {}; let songId = localStorage.getItem('odh_song') || 'burdayim'; if (!SONGS.some(x => x.id === songId)) songId = 'burdayim';
@@ -178,7 +202,7 @@ function crayonLine(c, pts, w, col, r, A = 1) { c.strokeStyle = col; c.lineCap =
 function buildTextures() {
   // background: dim crayon doodles scattered
   bgTex = document.createElement('canvas'); bgTex.width = W * DPR; bgTex.height = H * DPR; const b = bgTex.getContext('2d'); b.scale(DPR, DPR);
-  const gr = b.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#24102e'); gr.addColorStop(1, '#120814'); b.fillStyle = gr; b.fillRect(0, 0, W, H);
+  const gr = b.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#1d1517'); gr.addColorStop(1, '#0b0809'); b.fillStyle = gr; b.fillRect(0, 0, W, H);
   const r = rng(7);
   for (let i = 0; i < 26; i++) { const cx = r() * W, cy = r() * H, s = 30 + r() * 70, col = COLORS[i % 4], k = i % 4; const pts = [];
     if (k === 0) for (let j = 0; j < 7; j++) pts.push([cx - s / 2 + (j % 2) * s, cy - s / 2 + j * s / 6]);
@@ -192,13 +216,13 @@ function buildTextures() {
   tileTex = COLORS.map((col, i) => { const t = document.createElement('canvas'); t.width = (laneW - 4) * DPR; t.height = th * DPR; const c = t.getContext('2d'); c.scale(DPR, DPR); drawTile(c, laneW - 4, th, col, rng(31 + i)); return t; });
   hatchPat = COLORS.map((col, i) => { const t = document.createElement('canvas'); t.width = 64 * DPR; t.height = 64 * DPR; const c = t.getContext('2d'); c.scale(DPR, DPR);
     c.fillStyle = col; c.globalAlpha = .55; c.fillRect(0, 0, 64, 64); c.globalAlpha = 1; const r2 = rng(90 + i);
-    for (let k = -64; k < 128; k += 9) crayonLine(c, [[k, 0], [k + 64, 64]], 3.2, 'rgba(255,255,255,.35)', r2);
+    for (let k = -64; k < 128; k += 9) crayonLine(c, [[k, 0], [k + 64, 64]], 3.2, LIGHT_LANE[i] ? 'rgba(216,24,47,.4)' : 'rgba(255,255,255,.35)', r2);
     return g.createPattern(t, 'repeat'); });
 }
 function drawTile(c, w, h, col, r) {
   c.fillStyle = col; roundRect(c, 3, 3, w - 6, h - 6, 12); c.fill();
   c.save(); roundRect(c, 3, 3, w - 6, h - 6, 12); c.clip();
-  for (let k = -h; k < w + h; k += 8) crayonLine(c, [[k, h + 4], [k + h, -4]], 3, 'rgba(255,255,255,.28)', r);
+  const lt = col === COLORS[1] || col === COLORS[3]; for (let k = -h; k < w + h; k += 8) crayonLine(c, [[k, h + 4], [k + h, -4]], 3, lt ? 'rgba(216,24,47,.22)' : 'rgba(255,255,255,.22)', r);
   for (let k = 0; k < 3; k++) crayonLine(c, [[8, h - 10 - k * 3], [w - 10, h - 12 - k * 3]], 2.5, 'rgba(0,0,0,.18)', r);
   c.restore();
   c.globalAlpha = 1; c.strokeStyle = DARK; c.lineWidth = 3.5; roundRect(c, 3, 3, w - 6, h - 6, 12); c.stroke();
@@ -225,7 +249,7 @@ async function selectSong(id) {
 }
 const bestOf = id => +(localStorage.getItem(`odh_best_${id}_${diff}`) || (id === 'burdayim' ? localStorage.getItem('odh_best_' + diff) : 0) || 0);
 function songsUI() {
-  $('songs').innerHTML = SONGS.map(S => `<button data-id="${S.id}" class="${S.id === songId ? 'on' : ''}"><i style="background:${S.col}"></i><span class="n">${S.title} <span class="d">${CACHE[S.id]?.chart ? fmt(CACHE[S.id].chart.duration) : ''}</span></span>${bestOf(S.id) ? `<span class="s">★ ${bestOf(S.id).toLocaleString('tr-TR')}</span>` : ''}</button>`).join('');
+  $('songs').innerHTML = SONGS.map(S => `<button data-id="${S.id}" class="${S.id === songId ? 'on' : ''}"><i>${S.id === songId ? '★' : '✱'}</i><span class="n">${S.title} <span class="d">${CACHE[S.id]?.chart ? fmt(CACHE[S.id].chart.duration) : ''}</span></span>${bestOf(S.id) ? `<span class="s">★ ${bestOf(S.id).toLocaleString('tr-TR')}</span>` : ''}</button>`).join('');
   $('songs').querySelectorAll('button').forEach(b => b.onclick = () => selectSong(b.dataset.id));
 }
 const fmt = t => `${Math.floor(t / 60)}:${String(Math.round(t % 60)).padStart(2, '0')}`;
@@ -251,13 +275,13 @@ function resume() { state = 'play'; show(null); resumeAt = pausedAt; playFrom(Ma
 function finish(cleared) {
   state = 'end'; stopSrc(); $('pauseBtn').classList.add('hide');
   const total = notes.length, acc = total ? (cnt.p + cnt.g * .6) / total : 0; const stars = !cleared ? 0 : acc >= .93 ? 3 : acc >= .78 ? 2 : 1;
-  $('endT').textContent = cleared ? (acc >= .97 ? 'EFSANE!' : 'BİTTİ!') : 'ENERJİN BİTTİ';
+  ransom($('endT'), cleared ? (acc >= .97 ? 'EFSANE!' : 'BİTTİ!') : 'ENERJİN BİTTİ');
   $('stars').innerHTML = [0, 1, 2].map(i => `<span class="${i < stars ? '' : 'off'}">★</span>`).join('');
   { const target = score, t0s = performance.now(); const step = () => { const k = Math.min(1, (performance.now() - t0s) / 900); $('endScore').textContent = Math.round(target * (1 - Math.pow(1 - k, 3))).toLocaleString('tr-TR'); if (k < 1 && state === 'end') requestAnimationFrame(step); }; step(); } $('sP').textContent = cnt.p; $('sG').textContent = cnt.g; $('sM').textContent = cnt.m;
   $('sA').textContent = Math.round(acc * 100) + '%'; $('sC').textContent = maxCombo; $('sD').textContent = { kolay: 'Kolay', normal: 'Normal', zor: 'Zor' }[diff];
   const grade = !cleared ? '' : acc >= .95 ? 'S' : acc >= .9 ? 'A' : acc >= .8 ? 'B' : acc >= .7 ? 'C' : 'D'; $('grade').textContent = grade ? 'NOT: ' + grade : '';
   const mean = errs.length >= 12 ? errs.reduce((a, b) => a + b, 0) / errs.length : 0, ms = Math.round(Math.abs(mean) * 1000); suggestLat = Math.max(-250, Math.min(250, Math.round((userLat - mean * 1000) / 10) * 10));
-  $('tip').innerHTML = ms >= 25 ? `Ortalama <b>${ms} ms ${mean > 0 ? 'erken' : 'geç'}</b> vurdun. <button class="small" id="tipFix">Gecikmeyi ${suggestLat} ms yap</button>` : '';
+  $('tip').innerHTML = ms >= 25 ? `<span>Ortalama <b>${ms} ms ${mean > 0 ? 'erken' : 'geç'}</b> vurdun.</span><button class="small" id="tipFix">Gecikmeyi ${suggestLat} ms yap</button>` : '';
   if (ms >= 25) $('tipFix').onclick = () => { setLat(suggestLat); $('tip').textContent = 'Gecikme ' + suggestLat + ' ms yapıldı ✓'; };
   const key = `odh_best_${songId}_${diff}`, best = +(localStorage.getItem(key) || 0); $('rec').textContent = ''; lastRun = { score, acc: Math.round(acc * 100), cleared, song: songId, diff, saved: false };
   if (cleared && score > best) { localStorage.setItem(key, score); $('rec').textContent = best ? 'YENİ REKOR!' : ''; }
@@ -270,15 +294,15 @@ const mult = () => 1 + Math.min(3, Math.floor(combo / 25));
 function judge(n, dt) {
   const a = Math.abs(dt); n.judged = true;
   errs.push(dt); if (duckT[n.src]) unduck(n.src);
-  if (a <= WIN_P) { n.res = 'p'; cnt.p++; add(300); pop('MÜKEMMEL', n.lane, '#ffd23f'); burst(n.lane, 14); glow[n.lane] = 1; }
-  else { n.res = 'g'; cnt.g++; add(150); pop('İYİ', n.lane, '#3ec6ff', dt > 0 ? 'ERKEN' : 'GEÇ'); burst(n.lane, 7); }
+  if (a <= WIN_P) { n.res = 'p'; cnt.p++; add(300); pop('MÜKEMMEL', n.lane, '#efe8dc'); burst(n.lane, 14); glow[n.lane] = 1; }
+  else { n.res = 'g'; cnt.g++; add(150); pop('İYİ', n.lane, '#ff8f9c', dt > 0 ? 'ERKEN' : 'GEÇ'); burst(n.lane, 7); }
   combo++; maxCombo = Math.max(maxCombo, combo); health = Math.min(1, health + .025); buzz(6);
   if (combo % 50 === 0) banner = { txt: `${combo} KOMBO!`, t: 0 }; else if (combo === 75) banner = { txt: 'OD MODU! x4', t: 0 };
   if (n.d > 0) n.holding = true; else n.done = true;
 }
 function add(p) { score += p * mult(); }
 function buzz(ms) { if (vibOn && navigator.vibrate) try { navigator.vibrate(ms); } catch (_) { } }
-function miss(n, txt = 'KAÇTI') { duck(n.src); n.judged = true; n.done = true; n.res = 'm'; cnt.m++; combo = 0; redT[n.lane] = 1; shakeT = .18; buzz(30); health -= DRAIN[diff]; pop(txt, n.lane, '#ff5a5a'); if (health <= 0) { health = 0; finish(false); } }
+function miss(n, txt = 'KAÇTI') { duck(n.src); n.judged = true; n.done = true; n.res = 'm'; cnt.m++; combo = 0; redT[n.lane] = 1; shakeT = .18; buzz(30); health -= DRAIN[diff]; pop(txt, n.lane, '#ff2d46'); if (health <= 0) { health = 0; finish(false); } }
 const lagOf = e => e && e.timeStamp ? Math.min(.1, Math.max(0, (performance.now() - e.timeStamp) / 1000)) : 0; // olayın gerçek anı
 function down(lane, id, e) {
   if (state !== 'play') return; press[lane] = 1; lanePtr[id] = lane; const now = songTime() - lagOf(e);
@@ -288,7 +312,7 @@ function down(lane, id, e) {
 function up(id, e) {
   const lane = lanePtr[id]; if (lane === undefined) return; delete lanePtr[id]; if (Object.values(lanePtr).includes(lane)) return; press[lane] = 0;
   const now = songTime() - lagOf(e); for (const n of notes) if (n.holding && n.lane === lane) { n.holding = false; n.done = true;
-    if (now >= n.t + n.d - .18) { add(200); pop('TUTTUN!', lane, '#7bdc3a'); burst(lane, 10); } else { combo = 0; duck(n.src); pop('BIRAKTIN', lane, '#ff9a5a'); } }
+    if (now >= n.t + n.d - .18) { add(200); pop('TUTTUN!', lane, '#efe8dc'); burst(lane, 10); } else { combo = 0; duck(n.src); pop('BIRAKTIN', lane, '#ff2d46'); } }
 }
 
 // ------------------------------------------------------------ effects
@@ -312,6 +336,22 @@ addEventListener('resize', resize);
 const EVENTS = { eminonu: [{ t: 12.7, d: 2.2, kind: 'cat' }] }; // kullanıcı kulakla ayarladı
 // kedi.png: "A white kitten" — Firman MPH, Wikimedia Commons, CC0 (kafa kesilip pembe sticker kenarı eklendi)
 const catTex = new Image(); catTex.src = 'kedi.png';
+// ------------------------------------------------------------ fidye notu başlıkları (logodaki kolaj harfler)
+const RSTY = [ // [font, arka plan, yazı, kenar]
+  ['Anton', '#efe8dc', '#141012', 0], ['Pirata', '#d8182f', '#efe8dc', 0], ['Elite', '#141012', '#efe8dc', 1], ['Anton', '#141012', '#efe8dc', 1],
+  ['Pirata', '#efe8dc', '#141012', 0], ['Anton', '#d8182f', '#141012', 0], ['Elite', '#efe8dc', '#d8182f', 0]];
+function splashSVG(seed) { const r = rng(seed); let d = '';
+  const blob = (cx, cy, rx, ry, n) => { let p = ''; for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2, k = .72 + r() * .5, x = cx + Math.cos(a) * rx * k, y = cy + Math.sin(a) * ry * k; p += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1); } return p + 'Z'; };
+  d += `<path d="${blob(50, 50, 48, 36, 26)}" fill="#d8182f"/>`;
+  for (let i = 0; i < 5; i++) { const y = 12 + r() * 76, x = r() * 20; d += `<path d="M${x} ${y} L${x + 60 + r() * 40} ${y + (r() - .5) * 10}" stroke="#d8182f" stroke-width="${1.5 + r() * 2.5}" stroke-linecap="round"/>`; }
+  for (let i = 0; i < 9; i++) d += `<circle cx="${r() * 100}" cy="${r() * 100}" r="${.6 + r() * 1.6}" fill="#d8182f"/>`;
+  return `<svg class="splash" viewBox="0 0 100 100" preserveAspectRatio="none">${d}</svg>`; }
+function ransom(el, text) { el.dataset.t = text; let i = 0, h = splashSVG(text.length * 7 + text.charCodeAt(0));
+  for (const ch of text) { if (ch === ' ') { h += '<span class="sp"></span>'; continue; } const [f, bg, fg, bd] = RSTY[(i * 3 + text.length) % RSTY.length], rot = ((i * 37 + text.length * 11) % 17) - 8, sc = .86 + ((i * 53) % 30) / 100;
+    h += `<span class="l" style="font-family:${f},Impact,serif;background:${bg};color:${fg};${bd ? 'outline:2px solid #efe8dc;outline-offset:-5px;' : ''}transform:rotate(${rot}deg) scale(${sc.toFixed(2)});animation-delay:${i * 45}ms">${ch}</span>`; i++; }
+  h += '<span class="star" style="left:-6px;top:-4px">★</span><span class="star" style="right:-4px;bottom:-2px;font-size:20px">★</span>'; el.innerHTML = h; }
+document.querySelectorAll('.title[data-t]').forEach(el => ransom(el, el.dataset.t));
+function starPath(x, y, R, r) { g.beginPath(); for (let j = 0; j <= 10; j++) { const t = -Math.PI / 2 + j * Math.PI / 5, q = j % 2 ? r : R; j ? g.lineTo(x + Math.cos(t) * q, y + Math.sin(t) * q) : g.moveTo(x + Math.cos(t) * q, y + Math.sin(t) * q); } g.closePath(); }
 // ------------------------------------------------------------ perspective + colour helpers
 const SMIN = .56, TOUCH = matchMedia('(pointer: coarse)').matches;
 let an = null, fbuf = null, eAvg = .3, beatP = 0, lastBeat = 0;
@@ -328,7 +368,7 @@ function frame2(nowMs) {
   for (let l = 0; l < 4; l++) { glow[l] = Math.max(0, glow[l] - dt * 4); redT[l] = Math.max(0, redT[l] - dt * 4); } shakeT = Math.max(0, shakeT - dt); for (const k of [0, 1]) if (duckT[k] > 0 && state === 'play') { duckT[k] -= dt; if (duckT[k] <= 0) unduck(k); }
   if (state === 'play') {
     for (let i = ni; i < notes.length && notes[i].t < now; i++) { const n = notes[i]; if (!n.judged && now - n.t > WIN_MISS) miss(n); }
-    for (const n of notes) if (n.holding) { score += 2 * mult(); if (Math.random() < .35) burst(n.lane, 1); if (now >= n.t + n.d) { n.holding = false; n.done = true; add(200); pop('TUTTUN!', n.lane, '#7bdc3a'); burst(n.lane, 10); } }
+    for (const n of notes) if (n.holding) { score += 2 * mult(); if (Math.random() < .35) burst(n.lane, 1); if (now >= n.t + n.d) { n.holding = false; n.done = true; add(200); pop('TUTTUN!', n.lane, '#efe8dc'); burst(n.lane, 10); } }
     if (AUTO) for (let i = ni; i < notes.length && notes[i].t <= now; i++) { const n = notes[i]; if (!n.judged) { down(n.lane, 'a' + n.lane); if (!n.d) up('a' + n.lane); } else if (n.holding && now >= n.t + n.d - .05) up('a' + n.lane); }
     while (ni < notes.length && notes[ni].done && notes[ni].t < now - 1) ni++;
     if (now > chart.duration + .3) finish(true);
@@ -344,11 +384,11 @@ function frame2(nowMs) {
   // horizon glow behind the highway, breathes with the music
   { const gr = g.createRadialGradient(cx, 0, 10, cx, 0, fieldW * .9); gr.addColorStop(0, hexA(scol, .22 + beatP * .25)); gr.addColorStop(1, hexA(scol, 0)); g.fillStyle = gr; g.fillRect(0, 0, W, H * .7); }
   // highway (perspective: narrower far away)
-  poly([[x0, 0], [x0 + fieldW, 0], [x0 + fieldW, H], [x0, H]]); g.fillStyle = 'rgba(8,3,12,.72)'; g.fill();
+  poly([[x0, 0], [x0 + fieldW, 0], [x0 + fieldW, H], [x0, H]]); g.fillStyle = 'rgba(10,7,8,.78)'; g.fill();
   for (let l = 0; l < 4; l++) { if (press[l]) { const gr = g.createLinearGradient(0, hitY, 0, hitY - H * .55); gr.addColorStop(0, hexA(COLORS[l], .38)); gr.addColorStop(1, hexA(COLORS[l], 0)); g.fillStyle = gr; poly([[x0 + l * laneW, hitY - H * .55], [x0 + (l + 1) * laneW, hitY - H * .55], [x0 + (l + 1) * laneW, hitY], [x0 + l * laneW, hitY]]); g.fill(); }
     if (redT[l] > 0) { g.fillStyle = `rgba(255,60,60,${redT[l] * .22})`; poly([[x0 + l * laneW, 0], [x0 + (l + 1) * laneW, 0], [x0 + (l + 1) * laneW, H], [x0 + l * laneW, H]]); g.fill(); } }
   g.lineWidth = 2; for (let l = 0; l <= 4; l++) { const xx = x0 + l * laneW, edge = l === 0 || l === 4; g.strokeStyle = edge ? hexA(scol, .35 + beatP * .4) : `rgba(255,255,255,${.07 + beatP * .06})`; g.lineWidth = edge ? 3 : 2; g.beginPath(); g.moveTo(px(xx, 0), 0); g.lineTo(px(xx, H), H); g.stroke(); }
-  if (state === 'play' && mult() >= 4) { const a = .35 + .25 * Math.sin(nowMs / 120); g.strokeStyle = `rgba(255,61,154,${a})`; g.lineWidth = 7; poly([[x0, 0], [x0 + fieldW, 0], [x0 + fieldW, H], [x0, H]]); g.stroke(); }
+  if (state === 'play' && mult() >= 4) { const a = .35 + .25 * Math.sin(nowMs / 120); g.strokeStyle = `rgba(255,45,70,${a})`; g.lineWidth = 7; poly([[x0, 0], [x0 + fieldW, 0], [x0 + fieldW, H], [x0, H]]); g.stroke(); }
   const playing = chart && (state === 'play' || state === 'pause' || state === 'end');
   // ---- notes (or a demo stream behind the menu)
   const th = laneW * .92;
@@ -399,24 +439,24 @@ function frame2(nowMs) {
       // speech bubble
       const bx = -sz * .38, by = -sz * .7; g.fillStyle = '#fff'; g.strokeStyle = DARK; g.lineWidth = 4; roundRect(g, bx - sz * .42, by - sz * .17, sz * .84, sz * .34, sz * .12); g.fill(); g.stroke();
       g.beginPath(); g.moveTo(bx + sz * .12, by + sz * .15); g.lineTo(bx + sz * .3, by + sz * .3); g.lineTo(bx + sz * .28, by + sz * .15); g.closePath(); g.fill(); g.stroke();
-      g.font = `${Math.round(sz * .2)}px Anton, Impact, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ff3d9a'; g.fillText('MİYAV!', bx, by + 2); g.textBaseline = 'alphabetic'; g.restore(); }
+      g.font = `${Math.round(sz * .2)}px Anton, Impact, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#d8182f'; g.fillText('MİYAV!', bx, by + 2); g.textBaseline = 'alphabetic'; g.restore(); }
     // ---- HUD: progress along the very top, score card, combo badge, energy
     const top = 12, fs = Math.round(Math.min(34, W * .085));
     g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(0, 0, W, 4); g.fillStyle = scol; g.fillRect(0, 0, W * Math.max(0, Math.min(1, now / chart.duration)), 4);
-    const cardW = Math.min(210, W * .48); g.fillStyle = 'rgba(10,4,14,.55)'; roundRect(g, 10, top, cardW, combo >= 5 ? 92 : 64, 14); g.fill();
+    const cardW = Math.min(210, W * .48); g.fillStyle = 'rgba(14,10,11,.72)'; g.strokeStyle = 'rgba(239,232,220,.5)'; g.lineWidth = 2; roundRect(g, 10, top, cardW, combo >= 5 ? 92 : 64, 4); g.fill(); g.stroke();
     g.textAlign = 'left'; g.font = `${fs}px Anton, Impact, sans-serif`; g.fillStyle = '#fff'; g.fillText(score.toLocaleString('tr-TR'), 22, top + fs + 4);
-    const ew = cardW - 24, hc = health > .5 ? '#7bdc3a' : health > .25 ? '#ffd23f' : '#ff5a5a';
+    const ew = cardW - 24, hc = health > .5 ? '#efe8dc' : health > .25 ? '#ff8f9c' : '#ff2d46';
     g.fillStyle = 'rgba(255,255,255,.12)'; roundRect(g, 22, top + fs + 14, ew, 7, 4); g.fill(); g.fillStyle = hc; roundRect(g, 22, top + fs + 14, Math.max(0, ew * health), 7, 4); g.fill();
-    if (combo >= 5) { const cs = Math.round(Math.min(22, W * .052)); g.font = `${cs}px Anton, Impact, sans-serif`; g.fillStyle = '#ffd23f'; g.fillText(`${combo} KOMBO`, 22, top + fs + 46);
-      if (mult() > 1) { const tw = g.measureText(`${combo} KOMBO`).width, bx = 22 + tw + 22, by = top + fs + 39; g.beginPath(); g.arc(bx, by, cs * .78, 0, Math.PI * 2); g.fillStyle = '#ff3d9a'; g.fill(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = `${Math.round(cs * .8)}px Anton, Impact, sans-serif`; g.fillText('x' + mult(), bx, by + cs * .3); g.textAlign = 'left'; } }
+    if (combo >= 5) { const cs = Math.round(Math.min(22, W * .052)); g.font = `${cs}px Anton, Impact, sans-serif`; g.fillStyle = '#ff2d46'; g.fillText(`${combo} KOMBO`, 22, top + fs + 46);
+      if (mult() > 1) { const tw = g.measureText(`${combo} KOMBO`).width, bx = 22 + tw + 22, by = top + fs + 39; starPath(bx, by, cs * 1.05, cs * .5); g.fillStyle = '#efe8dc'; g.fill(); g.strokeStyle = DARK; g.lineWidth = 2; g.stroke(); g.fillStyle = DARK; g.textAlign = 'center'; g.font = `${Math.round(cs * .8)}px Anton, Impact, sans-serif`; g.fillText('x' + mult(), bx, by + cs * .3); g.textAlign = 'left'; } }
     if (banner) { banner.t += dt; const a = Math.min(1, (1.1 - banner.t) * 3); if (a > 0) { g.save(); g.globalAlpha = a; g.translate(W / 2, H * .38); g.rotate(-.05); const sc = 1 + Math.max(0, .2 - banner.t) * 2; g.scale(sc, sc);
-      g.font = `${Math.round(laneW * .5)}px Anton, Impact, sans-serif`; g.textAlign = 'center'; g.lineWidth = 9; g.strokeStyle = DARK; g.strokeText(banner.txt, 0, 0); g.fillStyle = '#ff3d9a'; g.fillText(banner.txt, 0, 0); g.restore(); } else banner = null; }
+      g.font = `${Math.round(laneW * .5)}px Anton, Impact, sans-serif`; g.textAlign = 'center'; g.lineWidth = 9; g.strokeStyle = DARK; g.fillStyle = '#efe8dc'; g.fillText(banner.txt, 4, 4); g.strokeText(banner.txt, 0, 0); g.fillStyle = '#ff2d46'; g.fillText(banner.txt, 0, 0); g.restore(); } else banner = null; }
     // countdowns (song start and after pause)
     const cdTo = state === 'play' && now < 0 ? 0 : state === 'play' && now < resumeAt ? resumeAt : null;
     if (cdTo !== null) { const left = cdTo - now, n = Math.ceil(left), f = left - Math.floor(left), s = 1 + f * .35, R = laneW * .75;
       g.save(); g.translate(W / 2, H * .44); g.beginPath(); g.arc(0, 0, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * f); g.strokeStyle = scol; g.lineWidth = 8; g.lineCap = 'round'; g.stroke();
       g.scale(s, s); g.font = `${Math.round(laneW * .8)}px Anton, Impact, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 8; g.strokeStyle = DARK; const txt = n > 2 ? 'HAZIR' : String(n);
-      if (n > 2) g.font = `${Math.round(laneW * .45)}px Anton, Impact, sans-serif`; g.strokeText(txt, 0, 0); g.fillStyle = '#ffd23f'; g.fillText(txt, 0, 0); g.restore(); g.textBaseline = 'alphabetic';
+      if (n > 2) g.font = `${Math.round(laneW * .45)}px Anton, Impact, sans-serif`; g.strokeText(txt, 0, 0); g.fillStyle = '#efe8dc'; g.fillText(txt, 0, 0); g.restore(); g.textBaseline = 'alphabetic';
       if (now < 0) { const S = SONGS.find(x => x.id === songId); g.font = `700 ${Math.round(Math.min(20, W * .05))}px Manrope, sans-serif`; g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText('♪ OD Band — ' + S.title, W / 2, H * .44 + R + 40); } }
   }
 }
