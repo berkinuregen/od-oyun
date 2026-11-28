@@ -152,18 +152,18 @@ const TRAVEL = { kolay: 1.9, normal: 1.55, zor: 1.25 }, DRAIN = { kolay: .05, no
 const AUTO = location.hash.includes('auto'); // QA: otomatik oynatıcı
 const WIN_P = .065, WIN_G = .13, WIN_MISS = .16;
 let W = 0, H = 0, DPR = 1, laneW = 0, hitY = 0, x0 = 0, fieldW = 0;
-const SONGS = [
-  { id: 'burdayim', title: 'Burdayım', audio: '../julfoa6ba8/audio/burdayim.mp3', lyrics: '../julfoa6ba8/assets/burdayim_sozler.json', col: '#ff3d9a' },
-  { id: 'ask-icinden', title: 'Aşk İçinden', audio: 'audio/ask-icinden.mp3', col: '#ffd23f' },
-  { id: 'eminonu', title: 'Eminönü', audio: 'audio/eminonu.mp3', col: '#3ec6ff' },
-  { id: 'izlerim', title: 'İzlerim', audio: 'audio/izlerim.mp3', col: '#7bdc3a' },
-  { id: 'kanada', title: 'Kanada', audio: 'audio/kanada.mp3', col: '#9a6bff' },
+const SONGS = [ // her şarkı iki parça: enstrüman + vokal (kaçırılan notanın sesi kısılır)
+  { id: 'burdayim', title: 'Burdayım', col: '#ff3d9a' },
+  { id: 'ask-icinden', title: 'Aşk İçinden', col: '#ffd23f' },
+  { id: 'eminonu', title: 'Eminönü', col: '#3ec6ff' },
+  { id: 'izlerim', title: 'İzlerim', col: '#7bdc3a' },
+  { id: 'kanada', title: 'Kanada', col: '#9a6bff' },
 ];
 const LB = { url: 'https://qmavlkuhxapntdgqikia.supabase.co', key: 'sb_publishable_CMbG9Qpc9A7xdGIxvAugyg_xmPdJp-A' }; // yalnız okuma + ekleme (RLS)
 const CACHE = {}; let songId = localStorage.getItem('odh_song') || 'burdayim'; if (!SONGS.some(x => x.id === songId)) songId = 'burdayim';
 let speed = +(localStorage.getItem('odh_speed') || 1), vibOn = localStorage.getItem('odh_vib') !== '0', resumeAt = -99, errs = [], glow = [0, 0, 0, 0], redT = [0, 0, 0, 0], shakeT = 0, banner = null;
 let diff = localStorage.getItem('odh_diff') || 'normal', userLat = +(localStorage.getItem('odh_lat') || 0);
-let chart = null, lyrics = [], ctx = null, buffer = null, src = null, t0 = 0, pausedAt = 0;
+let chart = null, lyrics = [], ctx = null, buffer = null, vbuffer = null, src = null, vsrc = null, gI = null, gV = null, duckT = [0, 0], t0 = 0, pausedAt = 0;
 let state = 'menu', notes = [], ni = 0, score = 0, combo = 0, maxCombo = 0, health = 1, cnt = { p: 0, g: 0, m: 0 }, parts = [], pops = [], press = [0, 0, 0, 0], lanePtr = {};
 let bgTex = null, tileTex = [], hatchPat = [], lastBeatFlash = 0;
 
@@ -212,9 +212,10 @@ async function ensureSong(id) {
   if (CACHE[id]?.p) return CACHE[id].p;
   const S = SONGS.find(x => x.id === id), c = CACHE[id] = {};
   c.p = (async () => {
-    if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); an = ctx.createAnalyser(); an.fftSize = 256; an.smoothingTimeConstant = .55; an.connect(ctx.destination); fbuf = new Uint8Array(an.frequencyBinCount); }
-    const [cj, lj, ab] = await Promise.all([fetch(`chart_${id}.json`).then(r => r.json()), S.lyrics ? fetch(S.lyrics).then(r => r.json()).catch(() => []) : [], fetch(S.audio).then(r => r.arrayBuffer())]);
-    c.chart = cj; c.lyrics = lj; c.buffer = await new Promise((res, rej) => ctx.decodeAudioData(ab, res, rej)); return c; })();
+    if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); an = ctx.createAnalyser(); an.fftSize = 256; an.smoothingTimeConstant = .55; an.connect(ctx.destination); fbuf = new Uint8Array(an.frequencyBinCount); gI = ctx.createGain(); gV = ctx.createGain(); gI.connect(an); gV.connect(an); }
+    const dec = ab => new Promise((res, rej) => ctx.decodeAudioData(ab, res, rej));
+    const [cj, ai, av] = await Promise.all([fetch(`chart_${id}.json`).then(r => r.json()), fetch(`audio/${id}_inst.mp3`).then(r => r.arrayBuffer()), fetch(`audio/${id}_voc.mp3`).then(r => r.arrayBuffer())]);
+    c.chart = cj; c.lyrics = []; [c.buffer, c.vbuffer] = await Promise.all([dec(ai), dec(av)]); return c; })();
   return c.p;
 }
 async function selectSong(id) {
@@ -232,16 +233,19 @@ const fmt = t => `${Math.floor(t / 60)}:${String(Math.round(t % 60)).padStart(2,
 // ------------------------------------------------------------ game flow
 function songTime() { if (!ctx) return 0; if (state === 'pause') return pausedAt; return ctx.currentTime - t0 - (ctx.outputLatency || 0) - (ctx.baseLatency || 0) - userLat / 1000; }
 function start() {
-  const C = CACHE[songId]; if (!C?.buffer) return; chart = C.chart; lyrics = C.lyrics || []; buffer = C.buffer;
-  notes = chart.notes[diff].map(([t, lane, d]) => ({ t, lane, d, judged: false, holding: false, done: false, res: '' }));
+  const C = CACHE[songId]; if (!C?.buffer) return; chart = C.chart; lyrics = []; buffer = C.buffer; vbuffer = C.vbuffer; unduck(0, true); unduck(1, true);
+  notes = chart.notes[diff].map(([t, lane, d, srcK = 0]) => ({ t, lane, d, src: srcK, judged: false, holding: false, done: false, res: '' }));
   ni = 0; score = 0; combo = 0; maxCombo = 0; health = 1; cnt = { p: 0, g: 0, m: 0 }; errs = []; banner = null; resumeAt = -99; parts = []; pops = []; lanePtr = {}; press = [0, 0, 0, 0];
   ctx.resume(); playFrom(-2.2); state = 'play'; show(null); $('pauseBtn').classList.remove('hide');
 }
 function playFrom(t) { // t < 0: lead-in before the song starts
-  stopSrc(); src = ctx.createBufferSource(); src.buffer = buffer; src.connect(an || ctx.destination); src.onended = () => { if (state === 'play' && songTime() > chart.duration - .5) finish(true); };
-  const now = ctx.currentTime; t0 = now - t; if (t < 0) src.start(now - t, 0); else src.start(now, t);
+  stopSrc(); vsrc = ctx.createBufferSource(); vsrc.buffer = vbuffer; vsrc.connect(gV); src = ctx.createBufferSource(); src.buffer = buffer; src.connect(gI); src.onended = () => { if (state === 'play' && songTime() > chart.duration - .5) finish(true); };
+  const now = ctx.currentTime + .03; t0 = now - t; for (const x of [src, vsrc]) { if (t < 0) x.start(now - t, 0); else x.start(now, t); } // iki parça aynı anda, örnek hassasiyetinde
 }
-function stopSrc() { if (src) { src.onended = null; try { src.stop(); } catch (e) { } src = null; } }
+function stopSrc() { if (src) { src.onended = null; try { src.stop(); } catch (e) { } src = null; } if (vsrc) { try { vsrc.stop(); } catch (e) { } vsrc = null; } }
+// Guitar Hero tarzı: kaçırılan notanın parçası (vokal ya da enstrüman) kısılır, sonraki isabette geri gelir
+function duck(k) { const gn = k ? gV : gI; if (!gn) return; duckT[k] = 2; gn.gain.cancelScheduledValues(ctx.currentTime); gn.gain.setTargetAtTime(k ? .12 : .4, ctx.currentTime, .03); }
+function unduck(k, now) { const gn = k ? gV : gI; if (!gn) return; duckT[k] = 0; gn.gain.cancelScheduledValues(ctx.currentTime); if (now) gn.gain.value = 1; else gn.gain.setTargetAtTime(1, ctx.currentTime, .05); }
 function pause() { if (state !== 'play') return; pausedAt = songTime(); stopSrc(); state = 'pause'; show('pause'); }
 function resume() { state = 'play'; show(null); resumeAt = pausedAt; playFrom(Math.max(pausedAt - 2, -2) + (ctx.outputLatency || 0) + (ctx.baseLatency || 0) + userLat / 1000); for (const k in lanePtr) delete lanePtr[k]; press = [0, 0, 0, 0]; }
 function finish(cleared) {
@@ -265,7 +269,7 @@ function show(id) { ['menu', 'pause', 'end', 'lb', 'set', 'cal'].forEach(k => $(
 const mult = () => 1 + Math.min(3, Math.floor(combo / 25));
 function judge(n, dt) {
   const a = Math.abs(dt); n.judged = true;
-  errs.push(dt);
+  errs.push(dt); if (duckT[n.src]) unduck(n.src);
   if (a <= WIN_P) { n.res = 'p'; cnt.p++; add(300); pop('MÜKEMMEL', n.lane, '#ffd23f'); burst(n.lane, 14); glow[n.lane] = 1; }
   else { n.res = 'g'; cnt.g++; add(150); pop('İYİ', n.lane, '#3ec6ff', dt > 0 ? 'ERKEN' : 'GEÇ'); burst(n.lane, 7); }
   combo++; maxCombo = Math.max(maxCombo, combo); health = Math.min(1, health + .025); buzz(6);
@@ -274,7 +278,7 @@ function judge(n, dt) {
 }
 function add(p) { score += p * mult(); }
 function buzz(ms) { if (vibOn && navigator.vibrate) try { navigator.vibrate(ms); } catch (_) { } }
-function miss(n, txt = 'KAÇTI') { n.judged = true; n.done = true; n.res = 'm'; cnt.m++; combo = 0; redT[n.lane] = 1; shakeT = .18; buzz(30); health -= DRAIN[diff]; pop(txt, n.lane, '#ff5a5a'); if (health <= 0) { health = 0; finish(false); } }
+function miss(n, txt = 'KAÇTI') { duck(n.src); n.judged = true; n.done = true; n.res = 'm'; cnt.m++; combo = 0; redT[n.lane] = 1; shakeT = .18; buzz(30); health -= DRAIN[diff]; pop(txt, n.lane, '#ff5a5a'); if (health <= 0) { health = 0; finish(false); } }
 const lagOf = e => e && e.timeStamp ? Math.min(.1, Math.max(0, (performance.now() - e.timeStamp) / 1000)) : 0; // olayın gerçek anı
 function down(lane, id, e) {
   if (state !== 'play') return; press[lane] = 1; lanePtr[id] = lane; const now = songTime() - lagOf(e);
@@ -284,7 +288,7 @@ function down(lane, id, e) {
 function up(id, e) {
   const lane = lanePtr[id]; if (lane === undefined) return; delete lanePtr[id]; if (Object.values(lanePtr).includes(lane)) return; press[lane] = 0;
   const now = songTime() - lagOf(e); for (const n of notes) if (n.holding && n.lane === lane) { n.holding = false; n.done = true;
-    if (now >= n.t + n.d - .18) { add(200); pop('TUTTUN!', lane, '#7bdc3a'); burst(lane, 10); } else { combo = 0; pop('BIRAKTIN', lane, '#ff9a5a'); } }
+    if (now >= n.t + n.d - .18) { add(200); pop('TUTTUN!', lane, '#7bdc3a'); burst(lane, 10); } else { combo = 0; duck(n.src); pop('BIRAKTIN', lane, '#ff9a5a'); } }
 }
 
 // ------------------------------------------------------------ effects
@@ -316,7 +320,7 @@ function frame(nowMs) { try { frame2(nowMs); } finally { g.restore(); } }
 function frame2(nowMs) {
   const dt = Math.min(.05, (nowMs - last) / 1000); last = nowMs; requestAnimationFrame(frame);
   const now = songTime(), TT = TRAVEL[diff] / speed;
-  for (let l = 0; l < 4; l++) { glow[l] = Math.max(0, glow[l] - dt * 4); redT[l] = Math.max(0, redT[l] - dt * 4); } shakeT = Math.max(0, shakeT - dt);
+  for (let l = 0; l < 4; l++) { glow[l] = Math.max(0, glow[l] - dt * 4); redT[l] = Math.max(0, redT[l] - dt * 4); } shakeT = Math.max(0, shakeT - dt); for (const k of [0, 1]) if (duckT[k] > 0 && state === 'play') { duckT[k] -= dt; if (duckT[k] <= 0) unduck(k); }
   if (state === 'play') {
     for (let i = ni; i < notes.length && notes[i].t < now; i++) { const n = notes[i]; if (!n.judged && now - n.t > WIN_MISS) miss(n); }
     for (const n of notes) if (n.holding) { score += 2 * mult(); if (Math.random() < .35) burst(n.lane, 1); if (now >= n.t + n.d) { n.holding = false; n.done = true; add(200); pop('TUTTUN!', n.lane, '#7bdc3a'); burst(n.lane, 10); } }
@@ -392,12 +396,6 @@ function frame2(nowMs) {
     g.fillStyle = 'rgba(255,255,255,.12)'; roundRect(g, 22, top + fs + 14, ew, 7, 4); g.fill(); g.fillStyle = hc; roundRect(g, 22, top + fs + 14, Math.max(0, ew * health), 7, 4); g.fill();
     if (combo >= 5) { const cs = Math.round(Math.min(22, W * .052)); g.font = `${cs}px Anton, Impact, sans-serif`; g.fillStyle = '#ffd23f'; g.fillText(`${combo} KOMBO`, 22, top + fs + 46);
       if (mult() > 1) { const tw = g.measureText(`${combo} KOMBO`).width, bx = 22 + tw + 22, by = top + fs + 39; g.beginPath(); g.arc(bx, by, cs * .78, 0, Math.PI * 2); g.fillStyle = '#ff3d9a'; g.fill(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = `${Math.round(cs * .8)}px Anton, Impact, sans-serif`; g.fillText('x' + mult(), bx, by + cs * .3); g.textAlign = 'left'; } }
-    // lyrics (karaoke line)
-    const L = lyrics.find(l => now >= l.s - .3 && now <= l.e + .4);
-    if (L) { g.font = `700 ${Math.round(Math.min(18, W * .044))}px Manrope, sans-serif`; const words = L.w, sp = ' ';
-      const full = words.map(w => w.w).join(sp), tw = g.measureText(full).width; let x = W / 2 - tw / 2; const y = top + (combo >= 5 ? 122 : 94);
-      g.fillStyle = 'rgba(10,4,14,.5)'; roundRect(g, x - 12, y - 20, tw + 24, 30, 15); g.fill();
-      g.textAlign = 'left'; for (const w of words) { g.fillStyle = now >= w.s ? '#ffd23f' : 'rgba(255,255,255,.6)'; g.fillText(w.w, x, y); x += g.measureText(w.w + sp).width; } }
     if (banner) { banner.t += dt; const a = Math.min(1, (1.1 - banner.t) * 3); if (a > 0) { g.save(); g.globalAlpha = a; g.translate(W / 2, H * .38); g.rotate(-.05); const sc = 1 + Math.max(0, .2 - banner.t) * 2; g.scale(sc, sc);
       g.font = `${Math.round(laneW * .5)}px Anton, Impact, sans-serif`; g.textAlign = 'center'; g.lineWidth = 9; g.strokeStyle = DARK; g.strokeText(banner.txt, 0, 0); g.fillStyle = '#ff3d9a'; g.fillText(banner.txt, 0, 0); g.restore(); } else banner = null; }
     // countdowns (song start and after pause)
@@ -435,7 +433,7 @@ $('calClose').onclick = () => show('set');
 $('go').onclick = start; $('again').onclick = start; $('restart').onclick = () => { stopSrc(); start(); };
 $('resume').onclick = resume; $('pauseBtn').onclick = pause;
 $('toMenu').onclick = $('endMenu').onclick = () => { stopSrc(); state = 'menu'; $('pauseBtn').classList.add('hide'); show('menu'); };
-if (location.hash.includes('qa')) window.__odhDbg = { finish: c => finish(c), errs: a => { errs = a; }, pause: () => pause(), resume: () => resume() };
+if (location.hash.includes('qa')) window.__odhDbg = { gains: () => [gI.gain.value, gV.gain.value], finish: c => finish(c), errs: a => { errs = a; }, pause: () => pause(), resume: () => resume() };
 if (location.hash.includes('qa')) window.__odh = () => ({ song: songId, state, score, combo, maxCombo, health, cnt, now: songTime(), notes: notes.length, diff });
 // ------------------------------------------------------------ leaderboard (Supabase: public.odhero_scores)
 let lastRun = null;
