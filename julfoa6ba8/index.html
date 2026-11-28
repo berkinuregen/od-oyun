@@ -255,6 +255,7 @@
   .chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
   .chip{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:999px;background:var(--glass2);border:1px solid var(--line);font:800 12px Manrope,sans-serif;letter-spacing:.12em;color:#fff}
   .chip.gold{color:var(--gold)}
+  .chip.odhero{height:40px;padding:0 16px;border-radius:4px;background:#d8182f;border:2px solid #141012;color:#efe8dc;font:400 17px Anton,Impact,sans-serif;letter-spacing:.08em;text-decoration:none;box-shadow:3px 3px 0 #141012;transform:rotate(-2deg)}.chip.odhero b{font-weight:400;opacity:.8}
   .chip.agite{height:40px;min-width:72px;justify-content:center;background:#0c0c0c;border-color:rgba(255,255,255,.4)}.chip.agite img{height:15px}.chip.agite.on{background:#f4efe8}.chip.agite.on img{filter:invert(1)}
   .madeby{position:absolute;top:max(6px,env(safe-area-inset-top));left:10px;z-index:3;font:600 10.5px/1.2 Manrope,system-ui,sans-serif;color:#fff;opacity:.45;text-decoration:none;letter-spacing:.2px}
   .madeby:hover{opacity:.8}
@@ -324,14 +325,14 @@
     .sheet{gap:9px!important;padding-top:10px!important}
     .who{font-size:24px}.faces button{width:48px;height:48px}
     #goBtn{font-size:28px;padding:9px 54px}
-    .chip{height:30px}.chip.agite{height:36px}
+    .chip{height:30px}.chip.agite,.chip.odhero{height:36px}
     .tile{padding:6px 0 5px}.tile i{font-size:19px}
   }
   @media (max-aspect-ratio:5/4) and (max-height:700px){
     .odlogo{width:min(32vw,150px)}
     .logo .sub span{font-size:30px}.ask span{font-size:17px}
     .faces button{width:42px;height:42px}#goBtn{font-size:24px;padding:7px 46px}
-    .odlogo{width:min(28vw,120px)}.sheet{gap:6px!important}.chal{font-size:11px;padding:4px 10px}.chal b{font-size:13px}.chip{height:28px}#missChip,.chip.agite{height:36px}.ask{margin-top:6px}
+    .odlogo{width:min(28vw,120px)}.sheet{gap:6px!important}.chal{font-size:11px;padding:4px 10px}.chal b{font-size:13px}.chip{height:28px}#missChip,.chip.agite,.chip.odhero{height:36px}.ask{margin-top:6px}
   }
   @media (min-aspect-ratio:5/4){
     .sheet{margin:0!important;width:auto!important;border-radius:26px!important;background:rgba(20,8,24,.62)!important;border:1px solid var(--line);backdrop-filter:blur(10px);padding:14px 16px!important;bottom:4vh!important}
@@ -376,7 +377,7 @@
     <div class="faces" id="faces"></div>
     <button class="go" id="goBtn">Koş ▶</button>
     <div id="chal" class="chal hide"></div>
-    <div class="chips"><button class="chip" id="missChip">🎯 GÖREV 0/3</button><span class="chip" id="bestTxt"></span><span class="chip gold" id="bankTxt"></span><button class="chip agite" id="lookBtn"><img src="assets/agite_white.png" alt="AGITÉ"><span id="lookTxt"></span></button></div>
+    <div class="chips"><button class="chip" id="missChip">🎯 GÖREV 0/3</button><span class="chip" id="bestTxt"></span><span class="chip gold" id="bankTxt"></span><button class="chip agite" id="lookBtn"><img src="assets/agite_white.png" alt="AGITÉ"><span id="lookTxt"></span></button><a class="chip odhero" href="../OdHero/" title="OD Hero – OD Band ritim oyunu">♪ OD HERO <b>›</b></a></div>
     <div class="dock">
       <button class="tile" id="wardBtn"><i>👗</i><span>Dolap</span></button>
       <button class="tile" id="lbBtn"><i>🏆</i><span>Skorlar</span></button>
