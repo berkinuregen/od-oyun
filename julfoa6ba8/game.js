@@ -1,4 +1,4 @@
-// OD Band — Burdayım  (three.js endless runner)
+// OD Run — OD Band  (three.js endless runner)
 import * as THREE from 'three';
 let baseFov = 62, fovKick = 0;
 const BEND = new URLSearchParams(location.hash.slice(1)).has('flat') ? 0 : .00085, BEND_MAX = 120;
@@ -1408,8 +1408,8 @@ $('goBtn').onclick = () => startRun();
 $('againBtn').onclick = () => startRun();
 $('menuBtn').onclick = () => toMenu();
 $('shareBtn').onclick = async () => { // share score + link (Web Share on phones, clipboard elsewhere)
-  const me = (localStorage.getItem('od3_name') || '').slice(0, 16); const text = `OD Band – Burdayım'da ${BAND[sel].name} ile ${Math.floor(score)} puan yaptım! Beni geçebilir misin? 🎸`, url = `https://odband.love/#vs=${Math.floor(score)}&uy=${sel}${me ? '&ad=' + encodeURIComponent(me) : ''}`;
-  try { if (navigator.share) { await navigator.share({ title: 'OD Band – Burdayım', text, url }); return; } await navigator.clipboard.writeText(text + ' ' + url); $('shareBtn').textContent = 'KOPYALANDI ✓'; setTimeout(() => $('shareBtn').textContent = '⚔️ MEYDAN OKU', 2000); } catch (e) { }
+  const me = (localStorage.getItem('od3_name') || '').slice(0, 16); const text = `OD Run'da ${BAND[sel].name} ile ${Math.floor(score)} puan yaptım! Beni geçebilir misin? 🎸`, url = `https://odband.love/#vs=${Math.floor(score)}&uy=${sel}${me ? '&ad=' + encodeURIComponent(me) : ''}`;
+  try { if (navigator.share) { await navigator.share({ title: 'OD Run — OD Band', text, url }); return; } await navigator.clipboard.writeText(text + ' ' + url); $('shareBtn').textContent = 'KOPYALANDI ✓'; setTimeout(() => $('shareBtn').textContent = '⚔️ MEYDAN OKU', 2000); } catch (e) { }
 };
 $('prevBtn').onclick = () => selGirl(sel - 1);
 $('nextBtn').onclick = () => selGirl(sel + 1);
@@ -1794,7 +1794,7 @@ async function makeStoryCard() {
   for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(255,255,255,${Math.random() * .06})`; g.fillRect(Math.random() * W, Math.random() * H, 2, 2); }
   g.save(); g.globalAlpha = .12; g.fillStyle = '#fff'; g.font = '420px Anton, Impact'; g.textAlign = 'center'; g.translate(W / 2, H * .55); g.rotate(-.12); g.fillText('OD', 0, 0); g.restore();
   if (LOGO.red) { const lw = 560, lh = LOGO.red.height * lw / LOGO.red.width; g.drawImage(LOGO.red, (W - lw) / 2, 110, lw, lh); }
-  g.textAlign = 'center'; g.fillStyle = '#ffe3a0'; g.font = '96px Anton, Impact'; g.fillText('BURDAYIM', W / 2, 720);
+  g.textAlign = 'center'; g.fillStyle = '#ffe3a0'; g.font = '96px Anton, Impact'; g.fillText('OD RUN', W / 2, 720);
   const face = await loadImg(faceSrc(sel)); const R = 210, cx = W / 2, cy = 1000;
   g.save(); g.beginPath(); g.arc(cx, cy, R + 16, 0, 7); g.fillStyle = '#ffcf4a'; g.fill(); g.beginPath(); g.arc(cx, cy, R, 0, 7); g.clip(); if (face) g.drawImage(face, cx - R, cy - R, R * 2, R * 2); g.restore();
   g.fillStyle = '#fff'; g.font = '84px Anton, Impact'; g.fillText(BAND[sel].name.toUpperCase(), W / 2, 1300); g.font = '800 38px Manrope, sans-serif'; g.fillStyle = 'rgba(255,255,255,.8)'; g.fillText(BAND[sel].role || '', W / 2, 1352);
@@ -1806,7 +1806,7 @@ async function makeStoryCard() {
 }
 async function storyCard() { const c = await makeStoryCard(); const url = c.toDataURL('image/jpeg', .92); $('storyImg').src = url; $('story').classList.remove('hide');
   $('storyShare').onclick = async () => { try { const blob = await (await fetch(url)).blob(); const file = new File([blob], 'odband-burdayim.jpg', { type: 'image/jpeg' });
-      if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: 'OD Band – Burdayım', text: 'odband.love' }); return; } } catch (e) { }
+      if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: 'OD Run — OD Band', text: 'odband.love' }); return; } } catch (e) { }
     const a = document.createElement('a'); a.href = url; a.download = 'odband-burdayim.jpg'; a.click(); };
   $('storySave').onclick = () => { const a = document.createElement('a'); a.href = url; a.download = 'odband-burdayim.jpg'; a.click(); }; }
 const CHAL = params.has('vs') ? { vs: Math.max(0, Math.min(2e6, parseInt(params.get('vs')) || 0)), ad: (params.get('ad') || 'Bir arkadaşın').replace(/[<>&"]/g, '').slice(0, 16), uy: Math.max(0, Math.min(4, parseInt(params.get('uy')) || 0)) } : null;
