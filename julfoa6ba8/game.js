@@ -1829,15 +1829,17 @@ let missT = 0;
 function missionTick(dt) { if (state !== 'run' && state !== 'gig' && state !== 'photo') return; missT -= dt; if (missT > 0) return; missT = .4;
   for (const m of missionsToday()) if (!MS.done.includes(m.id) && m.ok()) { MS.done.push(m.id); localStorage.setItem('od3_missions', JSON.stringify(MS)); bank += m.r; localStorage.setItem('od3_bank', bank);
     toast(`🎯 GÖREV TAMAM <b>+${m.r} 🎸</b><span>${m.t}</span>`); if (!sample('badge', .5)) sfx(784, .3, 'triangle', .07, 400); buzz(30); } }
-let ghost = null, ghostRec = [], runT = 0, ghostAhead = null;
-function ghostStart() { ghostRec = []; runT = 0; ghostAhead = null; if (ghost) { scene.remove(ghost.holder); ghost = null; }
+let ghost = null, ghostRec = [], runT = 0, ghostAhead = null, ghostLed = false, ghostPassed = false;
+function ghostStart() { ghostRec = []; runT = 0; ghostAhead = null; ghostLed = false; ghostPassed = false; if (ghost) { scene.remove(ghost.holder); ghost = null; }
   let g = null; try { g = JSON.parse(localStorage.getItem('od3_ghost') || 'null'); } catch (e) { } if (!g || !g.s?.length) return;
   const m = makeGirl(g.m); m.holder.traverse(o => { if (o.isMesh && o.material) { o.material = (Array.isArray(o.material) ? o.material[0] : o.material).clone(); Object.assign(o.material, { transparent: true, opacity: .28, depthWrite: false }); o.material.color?.multiply(new THREE.Color(.7, .95, 1.2)); if (o.material.emissive) { o.material.emissive.set(0x3aa8ff); o.material.emissiveIntensity = .55; } o.castShadow = false; } });
   playAct(m, 'run', 0, 1.15); scene.add(m.holder); ghost = { ...m, data: g }; }
 function ghostTick(dt) { if (state !== 'run') return; runT += dt; if (!ghostRec.length || runT - ghostRec[ghostRec.length - 1][0] > .25) ghostRec.push([+runT.toFixed(2), Math.round(dist * 10) / 10, +lat.toFixed(2), +py.toFixed(2)]);
   if (!ghost) return; const S = ghost.data.s; let i = 0; while (i < S.length - 1 && S[i + 1][0] < runT) i++; const a = S[i], b = S[Math.min(i + 1, S.length - 1)], k = b[0] > a[0] ? Math.min(1, (runT - a[0]) / (b[0] - a[0])) : 0;
   const gd = a[1] + (b[1] - a[1]) * k, gl = a[2] + (b[2] - a[2]) * k, gy = a[3] + (b[3] - a[3]) * k, off = gd - dist, gs = s + off, ahead = off > 0;
-  if (ghostAhead !== null && ghostAhead && !ahead && runT > 3) { showMsg('REKORUNU GEÇİYORSUN!', 1.6); flash('#4de1ff', .25); }
+  // rekor geçme bildirimi: koşu başına bir kez, histerezisli (yan yana koşarken fark ±0 civarında titrediği için sürekli tetikleniyordu)
+  if (off > 1.5) ghostLed = true;
+  if (ghostLed && !ghostPassed && off < -2.5 && runT > 3) { ghostPassed = true; showMsg('REKORUNU GEÇİYORSUN!', 1.6); flash('#4de1ff', .25); }
   ghostAhead = ahead; const vis = runT < S[S.length - 1][0] && Math.abs(off) > 1.6 && Math.abs(off) < 40 && gs > 1 && gs < seg.len - 1;
   ghost.holder.visible = vis; if (vis) { segPoint(seg, gs, gl, tmp); ghost.holder.position.set(tmp.x, gy, tmp.z); ghost.holder.rotation.y = yawOf(seg.dir); ghost.mixer?.update(dt); } }
 function ghostSave(isBest) { if (ghost) { scene.remove(ghost.holder); ghost = null; } if (!isBest || ghostRec.length < 8) return; let s = ghostRec; while (s.length > 1400) s = s.filter((_, i) => i % 2 === 0);
