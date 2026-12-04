@@ -1382,7 +1382,6 @@ addEventListener('keydown', e => {
   else if ((k === ' ' || k === 'Enter') && state === 'photo') shoot();
   else if (k === 'Enter') { if (state === 'menu') act('go'); else if (state === 'over' && downT > 7.6) startRun(); }
   else if (k === 'm' || k === 'M') setMuted(!muted);
-  else if ((k === 'k' || k === 'K') && state === 'run') gigShortcut();
   else if (k === 'p' || k === 'P' || k === 'Escape') togglePause();
   if (k.startsWith('Arrow') || k === ' ') e.preventDefault();
 });
@@ -1398,11 +1397,6 @@ function togglePause() {
 }
 $('pauseBtn').onclick = e => { e.stopPropagation(); togglePause(); };
 $('resumeBtn').onclick = togglePause;
-$('gigBtn').onclick = () => { togglePause(); gigShortcut(); };
-function gigShortcut() { // jump straight to the OD Band concert (no letters needed)
-  if (state !== 'run') return; letterGot.clear(); buildLetters();
-  if (canStartGig()) startGig(); else { gigPending = true; showMsg('KONSER GELİYOR…', 1.4); }
-}
 $('quitBtn').onclick = () => { songs.forEach(a => a.pause()); toMenu(); };
 $('goBtn').onclick = () => startRun();
 $('againBtn').onclick = () => startRun();
@@ -1884,7 +1878,7 @@ function updateHUD() {
 
 // ------------------------------------------------------------------ BURDAYIM complete → 10 s OD Band gig on a pop-up stage
 const GIG_LEN = 15;
-const GIG_VIDEO = 'video/klip.mp4'; // şu an: OD Band – Kanada (Official Video). Burdayım klibi çıkınca bu dosyayı değiştir.
+const GIG_VIDEO = 'video/klip_burdayim.mp4'; // OD Band – Burdayım (Official Video), 14–180 s, 640x360, sessiz
 const gigVideo = Object.assign(document.createElement('video'), { src: GIG_VIDEO, muted: true, loop: true, playsInline: true, preload: 'auto', crossOrigin: 'anonymous' });
 gigVideo.setAttribute('playsinline', ''); gigVideo.setAttribute('muted', '');
 const gigVideoTex = new THREE.VideoTexture(gigVideo); gigVideoTex.colorSpace = THREE.SRGBColorSpace;
