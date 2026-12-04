@@ -1,0 +1,131 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>OD Run · Oyuncu sayacı</title>
+<link rel="icon" href="assets/icon.png">
+<!-- Oyuncu sayacı: veriler Supabase od_stats() fonksiyonundan (supabase_oyuncu_sayaci.sql). 15 sn'de bir yenilenir. -->
+<style>
+@font-face{font-family:Anton;src:url(assets/Anton-Regular.ttf)}
+@font-face{font-family:Manrope;src:url(assets/Manrope.ttf)}
+:root{--bg:#0d0610;--surf:#1a0f20;--surf2:#24152b;--line:#3a2742;--ink:#f6eef3;--ink2:#b9a7b6;--ink3:#7f6c80;--bar:#ec3f7c;--red:#e8433b;--gold:#ffcf4a}
+*{box-sizing:border-box;margin:0}
+body{background:radial-gradient(ellipse at 50% -10%,rgba(232,67,59,.25),transparent 55%),var(--bg);color:var(--ink);font-family:Manrope,system-ui,sans-serif;min-height:100vh;padding:24px 18px 40px}
+.wrap{max-width:980px;margin:0 auto}
+header{display:flex;align-items:center;gap:16px;margin-bottom:22px}
+header img{height:64px}
+header h1{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:30px;letter-spacing:.02em;line-height:1}
+header p{color:var(--ink2);font-size:13px;margin-top:4px}
+.upd{margin-left:auto;color:var(--ink3);font-size:12px;text-align:right}
+.hero{background:var(--surf);border:1px solid var(--line);border-radius:22px;padding:26px 28px;display:flex;align-items:center;gap:26px;margin-bottom:14px}
+.live{font-family:Anton,Impact,sans-serif;font-size:120px;line-height:.9;font-variant-numeric:tabular-nums}
+.hero .lab{font-weight:800;font-size:15px;letter-spacing:.08em;color:var(--ink2);display:flex;align-items:center;gap:10px}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--red);box-shadow:0 0 0 0 rgba(232,67,59,.6);animation:pulse 1.6s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 12px rgba(232,67,59,0)}100%{box-shadow:0 0 0 0 rgba(232,67,59,0)}}
+.hero .sub{color:var(--ink2);margin-top:8px;font-size:15px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+.tile{background:var(--surf);border:1px solid var(--line);border-radius:18px;padding:16px 18px}
+.tile .v{font-family:Anton,Impact,sans-serif;font-size:44px;line-height:1;font-variant-numeric:tabular-nums}
+.tile .k{color:var(--ink2);font-size:13px;font-weight:700;margin-top:6px}
+.tile .n{color:var(--ink3);font-size:12px;margin-top:2px}
+.card{background:var(--surf);border:1px solid var(--line);border-radius:18px;padding:18px 18px 12px;margin-bottom:14px;position:relative}
+.card h2{font-size:15px;font-weight:800;margin-bottom:2px}
+.card .note{color:var(--ink3);font-size:12px;margin-bottom:10px}
+svg{display:block;width:100%;overflow:visible}
+.tip{position:absolute;pointer-events:none;background:#0b050e;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12px;color:var(--ink);white-space:nowrap;transform:translate(-50%,-110%);opacity:0;transition:opacity .1s}
+.tip b{font-size:15px}
+details{margin-top:6px;color:var(--ink2);font-size:13px}
+summary{cursor:pointer;color:var(--ink3);font-size:12px}
+table{border-collapse:collapse;margin-top:8px;font-variant-numeric:tabular-nums}
+td,th{padding:4px 14px 4px 0;text-align:left;font-size:12px}
+th{color:var(--ink3);font-weight:700}
+.setup{background:#2a1416;border:1px solid #6a2a2a;border-radius:18px;padding:18px 20px;margin-bottom:14px;line-height:1.55;font-size:14px}
+.setup b{color:var(--gold)}
+.foot{color:var(--ink3);font-size:12px;line-height:1.6;margin-top:18px}
+@media (max-width:720px){.tiles{grid-template-columns:repeat(2,1fr)}.live{font-size:92px}.hero{padding:20px}header img{height:50px}header h1{font-size:24px}.upd{display:none}}
+</style></head><body><div class="wrap">
+<header><img src="assets/logo_red.png" alt="OD Band"><div><h1>OD RUN · OYUNCU SAYACI</h1><p>odband.love oyununun canlı istatistikleri</p></div><div class="upd" id="upd">yükleniyor…</div></header>
+
+<div class="setup" id="setup" hidden></div>
+
+<section class="hero" id="heroBox">
+  <div class="live" id="live">–</div>
+  <div><div class="lab"><span class="dot"></span>ŞU AN OYNUYOR</div><div class="sub" id="liveSub">son 75 saniyede oyunu açık olan kişi</div></div>
+</section>
+
+<section class="tiles">
+  <div class="tile"><div class="v" id="players">–</div><div class="k">Toplam oyuncu</div><div class="n" id="playersN">farklı cihaz</div></div>
+  <div class="tile"><div class="v" id="today">–</div><div class="k">Bugün oynayan</div><div class="n" id="todayN">&nbsp;</div></div>
+  <div class="tile"><div class="v" id="runs">–</div><div class="k">Toplam koşu</div><div class="n" id="runsN">&nbsp;</div></div>
+  <div class="tile"><div class="v" id="scores">–</div><div class="k">Skor tablosuna giren</div><div class="n" id="scoresN">&nbsp;</div></div>
+</section>
+
+<section class="card"><h2>Son 30 gün · günlük oyuncu</h2><div class="note">Her çubuk o gün oyunu açan farklı cihaz sayısı. Üzerine gel: koşu sayısı da görünür.</div>
+  <svg id="days" height="220" role="img" aria-label="Son 30 gün günlük oyuncu sayısı"></svg>
+  <details><summary>Tablo olarak göster</summary><table id="daysTable"></table></details></section>
+
+<section class="card"><h2>Son 24 saat · saatlik oyuncu</h2><div class="note">O saat içinde oyunu açan farklı cihaz sayısı (Türkiye saati).</div>
+  <svg id="hours" height="180" role="img" aria-label="Son 24 saat saatlik oyuncu sayısı"></svg></section>
+
+<div class="foot" id="foot">
+  <b>Nasıl sayılıyor?</b> Oyun her açıldığında tarayıcıya rastgele, anonim bir cihaz kimliği yazılır; isim, e-posta ya da konum tutulmaz.
+  "Oyuncu" farklı cihaz demektir: aynı kişi iki farklı telefonda oynarsa iki, tarayıcı verisini silerse yeniden sayılır.
+  "Şu an oynuyor" son 75 saniye içinde oyunu ekranında açık tutan cihazlardır (oyun açıkken 30 saniyede bir haber verir).
+  "Skor tablosuna giren" sayısı sayaç kurulmadan öncesini de kapsar.
+</div>
+</div>
+<div class="tip" id="tip"></div>
+<script>
+const LB = { url: 'https://qmavlkuhxapntdgqikia.supabase.co', key: 'sb_publishable_CMbG9Qpc9A7xdGIxvAugyg_xmPdJp-A' };
+const $ = id => document.getElementById(id), nf = n => Number(n || 0).toLocaleString('tr-TR');
+const TZ = 'Europe/Istanbul', dfmt = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short', timeZone: TZ }), hfmt = new Intl.DateTimeFormat('tr-TR', { hour: '2-digit', minute: '2-digit', timeZone: TZ });
+const ymd = d => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(d);
+
+async function load() {
+  try {
+    const r = await fetch(`${LB.url}/rest/v1/rpc/od_stats`, { method: 'POST', headers: { apikey: LB.key, 'Content-Type': 'application/json' }, body: '{}' });
+    if (!r.ok) throw new Error(r.status + ' ' + (await r.text()).slice(0, 200));
+    render(await r.json()); $('setup').hidden = true;
+  } catch (e) { await fallback(e); }
+  $('upd').textContent = 'güncellendi ' + hfmt.format(new Date()) + ' · 15 sn\'de bir yenilenir';
+}
+// sayaç henüz kurulmadıysa: yalnızca skor tablosu
+async function fallback(e) {
+  const s = $('setup'); s.hidden = false;
+  s.innerHTML = '<b>Sayaç henüz kurulmadı.</b> Oyuncu ve anlık sayılar için Supabase\'de <code>supabase_oyuncu_sayaci.sql</code> bir kez çalıştırılmalı ve oyunun yeni sürümü yayına alınmalı. Şimdilik yalnızca skor tablosu verisi gösteriliyor.';
+  try { const r = await fetch(`${LB.url}/rest/v1/scores?select=name&limit=10000`, { headers: { apikey: LB.key } }); const d = await r.json();
+    $('scores').textContent = nf(d.length); $('scoresN').textContent = nf(new Set(d.map(x => x.name.trim().toLocaleLowerCase('tr'))).size) + ' farklı isim'; } catch (_) { }
+}
+function render(s) {
+  $('live').textContent = nf(s.live);
+  $('liveSub').textContent = s.live ? `${nf(s.live_running)} kişi şu an koşuda, diğerleri menüde` : 'şu an oyunu açık tutan kimse yok';
+  $('players').textContent = nf(s.players); $('playersN').textContent = s.players ? `%${Math.round(100 * s.mobile / s.players)} telefondan` : 'farklı cihaz';
+  $('today').textContent = nf(s.today); $('todayN').textContent = nf(s.today_runs) + ' koşu';
+  $('runs').textContent = nf(s.runs); $('runsN').textContent = nf(s.sessions) + ' kez açıldı';
+  $('scores').textContent = nf(s.scores); $('scoresN').textContent = nf(s.score_names) + ' farklı isim';
+  // 30 gün: eksik günleri sıfırla doldur
+  const byD = Object.fromEntries((s.days || []).map(x => [x.d, x])); const days = [];
+  for (let i = 29; i >= 0; i--) { const d = new Date(Date.now() - i * 864e5); const k = ymd(d); days.push({ k, lab: dfmt.format(d), p: byD[k]?.p || 0, r: byD[k]?.r || 0 }); }
+  bars($('days'), days, d => d.p, d => `<b>${nf(d.p)}</b> oyuncu · ${nf(d.r)} koşu<br>${d.lab}`, (d, i) => i % 5 === 4 || i === 29 ? d.lab : '');
+  $('daysTable').innerHTML = '<tr><th>Gün</th><th>Oyuncu</th><th>Koşu</th></tr>' + days.slice().reverse().filter(d => d.p).map(d => `<tr><td>${d.lab}</td><td>${nf(d.p)}</td><td>${nf(d.r)}</td></tr>`).join('');
+  const byH = Object.fromEntries((s.hours || []).map(x => [new Date(x.h).getTime(), x.p])); const hrs = []; const h0 = Math.floor(Date.now() / 36e5) * 36e5;
+  for (let i = 23; i >= 0; i--) { const t = h0 - i * 36e5; hrs.push({ t, lab: hfmt.format(new Date(t)), p: byH[t] || 0 }); }
+  bars($('hours'), hrs, d => d.p, d => `<b>${nf(d.p)}</b> oyuncu<br>${d.lab}–${hfmt.format(new Date(d.t + 36e5))}`, (d, i) => i % 4 === 3 ? d.lab : '');
+  if (s.since) $('upd').title = 'Sayım başlangıcı: ' + new Date(s.since).toLocaleString('tr-TR', { timeZone: TZ });
+}
+// tek seri çubuk grafik: ince çubuklar, 4px yuvarlak uç, sade eksen, üzerine gelince ipucu
+function bars(svg, data, val, tipHtml, xlab) {
+  const W = svg.clientWidth || 900, H = +svg.getAttribute('height'), L = 34, B = 24, T = 8, iw = W - L - 4, ih = H - B - T;
+  const max = Math.max(1, ...data.map(val)); const step = niceStep(max); const top = Math.ceil(max / step) * step;
+  const bw = iw / data.length, w = Math.max(2, Math.min(22, bw - 2)); let g = '';
+  for (let v = 0; v <= top; v += step) { const y = T + ih - v / top * ih; g += `<line x1="${L}" x2="${W - 4}" y1="${y}" y2="${y}" stroke="${v ? '#2c1d33' : '#4a3552'}"/><text x="${L - 8}" y="${y + 4}" text-anchor="end" fill="#7f6c80" font-size="11">${nf(v)}</text>`; }
+  data.forEach((d, i) => { const v = val(d), x = L + i * bw + (bw - w) / 2, h = v / top * ih, y = T + ih - h;
+    if (v) g += `<path d="M${x} ${T + ih}V${y + Math.min(4, h)}a4 4 0 0 1 4 -4h${w - 8}a4 4 0 0 1 4 4V${T + ih}Z" fill="#ec3f7c"/>`;
+    const lb = xlab(d, i); if (lb) g += `<text x="${x + w / 2}" y="${H - 6}" text-anchor="middle" fill="#7f6c80" font-size="11">${lb}</text>`;
+    g += `<rect class="hit" data-i="${i}" x="${L + i * bw}" y="${T}" width="${bw}" height="${ih}" fill="transparent"/>`; });
+  svg.innerHTML = g; const tip = $('tip');
+  svg.querySelectorAll('.hit').forEach(r => { r.onmouseenter = r.ontouchstart = e => { const d = data[+r.dataset.i]; tip.innerHTML = tipHtml(d); const b = r.getBoundingClientRect(); tip.style.left = (b.left + b.width / 2 + scrollX) + 'px'; tip.style.top = (b.top + scrollY + ih - val(d) / top * ih + 4) + 'px'; tip.style.opacity = 1; r.setAttribute('fill', 'rgba(255,255,255,.05)'); };
+    r.onmouseleave = () => { tip.style.opacity = 0; r.setAttribute('fill', 'transparent'); }; });
+}
+function niceStep(max) { const raw = max / 4, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p; return Math.max(1, (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p); }
+load(); setInterval(load, 15000); addEventListener('resize', () => load());
+</script></body></html>

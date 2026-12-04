@@ -1310,6 +1310,7 @@ function newRun() {
   songs.forEach(a => a.volume = .8); downT = 0;
 }
 function startRun() {
+  statPing(true);
   ac(); warmSfx(); setTimeout(ghostStart, 0); newRun(); state = 'run'; showUI('hud'); playSong(songIdx, 0);
   hint(MOBILE ? 'sağa/sola kaydır: şerit · yukarı: zıpla · aşağı: kay ' : '← →  şerit · ↑ zıpla · ↓ kay ', 4); showMsg('KOŞ!', 1.2);
 }
@@ -1957,6 +1958,13 @@ function gigStage() {
   const lg = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 3.08), new THREE.MeshBasicMaterial({ map: T.logoRed, transparent: true, alphaTest: .05, side: THREE.DoubleSide , fog: false, toneMapped: false })); lg.position.set(0, 8.7, -.6); g.add(lg);
   const skTex = T.od.clone(); skTex.wrapS = THREE.RepeatWrapping; skTex.repeat.set(Math.max(1, Math.round(W / .9 / (512 / 160))), 1); skTex.needsUpdate = true; // tile the banner instead of stretching it
   const skirt = new THREE.Mesh(new THREE.PlaneGeometry(W, .9), new THREE.MeshStandardMaterial({ map: skTex })); skirt.position.set(0, .45, .01); g.add(skirt);
+  { // Modundayız plate: smaller disc hung on the truss, right under the OD Band logo
+    if (!T.modSign) { T.modSign = new THREE.TextureLoader().load('assets/modundayiz_512.png'); T.modSign.colorSpace = THREE.SRGBColorSpace; T.modSign.anisotropy = 8; }
+    const sign = new THREE.Group();
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.15), new THREE.MeshBasicMaterial({ map: T.modSign, alphaTest: .5, side: THREE.DoubleSide, fog: false, toneMapped: false })); face.position.z = .03; sign.add(face);
+    const back = new THREE.Mesh(new THREE.CylinderGeometry(.53, .53, .04, 48), new THREE.MeshStandardMaterial({ color: 0x15121a, roughness: .7 })); back.rotation.x = Math.PI / 2; back.position.x = -.02; sign.add(back);
+    sign.position.set(0, 6.55, -.38); g.add(sign);
+  }
   for (const x of [-W / 2 - .2, W / 2 + .2]) { const p = new THREE.Mesh(G.box, M.metal); p.scale.set(.25, 6.9, .25); p.position.set(x, 3.45, -.6); g.add(p); }
   g.userData.beams = [];
   for (let i = 0; i < 6; i++) { const col = [0xff3d9a, 0x4de1ff, 0xffcf4a][i % 3]; const lg = new THREE.Group(); lg.position.set(-W / 2 + 1 + i * (W - 2) / 5, 6.7, -.6); g.add(lg);
@@ -2310,6 +2318,13 @@ function updateLyrics() {
 // ------------------------------------------------------------------ main loop
 // QA hooks (only with #qa in the URL): metrics + optional autopilot bot (#qa&bot)
 const QA = location.hash.includes('qa') ? { n: 0, acc: 0, fps: 0, minFps: 999, bot: location.hash.includes('bot') } : null;
+// anonymous player counter (supabase_oyuncu_sayaci.sql): random device id, no personal data; skipped on #qa and localhost
+const STAT = (() => { const id = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => (Math.random() * 16 | 0).toString(16)));
+  let dev = localStorage.getItem('od3_dev'); if (!dev) { dev = id(); localStorage.setItem('od3_dev', dev); }
+  return { dev, sid: id(), off: !!QA || /^(localhost|127\.|192\.168\.|10\.)/.test(location.hostname) }; })();
+function statPing(run = false) { if (STAT.off || (document.hidden && !run)) return;
+  fetch(`${LB.url}/rest/v1/rpc/od_ping`, { method: 'POST', keepalive: true, headers: { apikey: LB.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_sid: STAT.sid, p_device: STAT.dev, p_run: run, p_state: typeof state === 'string' ? state : null, p_mobile: MOBILE }) }).catch(() => { }); }
+setTimeout(statPing, 1500); setInterval(statPing, 30000); document.addEventListener('visibilitychange', () => { if (!document.hidden) statPing(); });
 if (QA) window.__qa = () => ({ state, segI, s: +(s || 0).toFixed(1), world: curWorld, score: Math.floor(score || 0), dist: Math.floor(dist || 0), fps: +QA.fps.toFixed(1), minFps: +QA.minFps.toFixed(1), calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures, pr: renderer.getPixelRatio(), steps: QA.steps || 0, seg: QA.seg || [], stepStyle: (typeof equip !== 'undefined' && equip.step) || '', gl: renderer.getContext().getParameter(renderer.getContext().VERSION) });
 if (QA) window.__qaScene = () => { const by = {}, fr = new THREE.Frustum(), m = new THREE.Matrix4(); m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); fr.setFromProjectionMatrix(m);
   scene.traverseVisible(o => { if (!o.isMesh && !o.isPoints) return; const g = o.geometry; if (!g) return; const t = (g.index ? g.index.count : (g.attributes.position ? g.attributes.position.count : 0)) / 3, n = o.isInstancedMesh ? o.count : 1;
