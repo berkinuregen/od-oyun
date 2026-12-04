@@ -1795,6 +1795,7 @@ async function makeStoryCard() {
   g.fillStyle = 'rgba(0,0,0,.35)'; const rr = (x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); }; rr(150, 1410, 780, 250, 40);
   g.fillStyle = '#ffcf4a'; g.font = '800 34px Manrope, sans-serif'; g.fillText('SKORUM', W / 2, 1468); g.fillStyle = '#fff'; g.font = '150px Anton, Impact'; g.fillText(String(Math.floor(score)), W / 2, 1620);
   g.font = '800 40px Manrope, sans-serif'; g.fillStyle = '#1a0d1e'; g.fillText(`${Math.floor(dist)} m  ·  ${picks} ${BAND[sel].item}  ·  en iyi kombo ${comboBest}`, W / 2, 1730);
+  const mod = await loadImg('assets/modundayiz_b.png'); if (mod) { g.save(); g.translate(930, 1812); g.rotate(.16); g.globalAlpha = .95; g.drawImage(mod, -62, -62, 124, 124); g.restore(); }
   g.fillStyle = 'rgba(20,8,24,.82)'; rr(300, 1778, 480, 92, 46); g.fillStyle = '#ffe3a0'; g.font = '58px Anton, Impact'; g.fillText('ODBAND.LOVE', W / 2, 1844);
   return c;
 }

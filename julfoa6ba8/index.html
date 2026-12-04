@@ -340,6 +340,13 @@
     .sheet{margin:0!important;width:auto!important;border-radius:26px!important;background:rgba(20,8,24,.62)!important;border:1px solid var(--line);backdrop-filter:blur(10px);padding:14px 16px!important;bottom:4vh!important}
     .logo .sub,.ask{text-align:left}
   }
+  /* Modundayız rozeti — küçük, sessiz */
+  .modbadge{pointer-events:none;user-select:none;-webkit-user-drag:none;filter:drop-shadow(0 2px 4px rgba(0,0,0,.35))}
+  #menu .modbadge{position:absolute;top:calc(max(8px,env(safe-area-inset-top)) + 4px);right:12px;width:50px;transform:rotate(9deg);opacity:.92;z-index:3}
+  @media (min-width:900px){#menu .modbadge{width:62px;right:18px;top:16px}}
+  @media (max-height:600px){#menu .modbadge{width:40px}}
+  #over .card{position:relative}
+  #over .modbadge{position:absolute;top:12px;right:12px;width:46px;transform:rotate(10deg);opacity:.95}
 </style>
 <script type="importmap">
 {"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/addons/"}}
@@ -371,6 +378,7 @@
 </div>
 
 <div id="menu" class="layer hide">
+  <img class="modbadge" src="assets/modundayiz.png" alt="Modundayız">
   <div class="logo"><img class="odlogo" src="assets/logo_red.png" alt="OD Band"><div class="sub"><span>OD RUN</span></div><div class="ask"><span>Hangi OD Band kızısın?</span></div></div>
   <div class="arrows"><button id="prevBtn">‹</button><button id="nextBtn">›</button></div>
   <div class="pick sheet">
@@ -499,6 +507,7 @@
 </div></div>
 
 <div id="over" class="panel hide"><div class="card">
+  <img class="modbadge" src="assets/modundayiz.png" alt="Modundayız">
   <h2>BURDAYIM!</h2>
   <p id="overLine">Düştün.</p>
   <p class="support">OD Band geldi, onu kaldırdı. Gölge kaçtı.</p>
@@ -523,6 +532,6 @@
 
 <div id="loading"><div><img src="assets/logo_red.png" alt="OD Band" style="width:min(56vw,260px);display:block;margin:0 auto 6px"><div class="lbar"><i id="lbar"></i></div><small id="ltip" class="ltip"></small><small id="ltxt">yükleniyor…</small></div></div>
 
-<script type="module" src="game.js?v=20261204a"></script>
+<script type="module" src="game.js?v=20261204b"></script>
 </body>
 </html>
