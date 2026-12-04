@@ -1310,7 +1310,7 @@ function newRun() {
   songs.forEach(a => a.volume = .8); downT = 0;
 }
 function startRun() {
-  statPing(true);
+  statPing(true, sel);
   ac(); warmSfx(); setTimeout(ghostStart, 0); newRun(); state = 'run'; showUI('hud'); playSong(songIdx, 0);
   hint(MOBILE ? 'sağa/sola kaydır: şerit · yukarı: zıpla · aşağı: kay ' : '← →  şerit · ↑ zıpla · ↓ kay ', 4); showMsg('KOŞ!', 1.2);
 }
@@ -2322,8 +2322,8 @@ const QA = location.hash.includes('qa') ? { n: 0, acc: 0, fps: 0, minFps: 999, b
 const STAT = (() => { const id = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => (Math.random() * 16 | 0).toString(16)));
   let dev = localStorage.getItem('od3_dev'); if (!dev) { dev = id(); localStorage.setItem('od3_dev', dev); }
   return { dev, sid: id(), off: !!QA || /^(localhost|127\.|192\.168\.|10\.)/.test(location.hostname) }; })();
-function statPing(run = false) { if (STAT.off || (document.hidden && !run)) return;
-  fetch(`${LB.url}/rest/v1/rpc/od_ping`, { method: 'POST', keepalive: true, headers: { apikey: LB.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_sid: STAT.sid, p_device: STAT.dev, p_run: run, p_state: typeof state === 'string' ? state : null, p_mobile: MOBILE }) }).catch(() => { }); }
+function statPing(run = false, member = null) { if (STAT.off || (document.hidden && !run)) return;
+  fetch(`${LB.url}/rest/v1/rpc/od_ping`, { method: 'POST', keepalive: true, headers: { apikey: LB.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_sid: STAT.sid, p_device: STAT.dev, p_run: run, p_state: typeof state === 'string' ? state : null, p_mobile: MOBILE, ...(member != null ? { p_member: member } : {}) }) }).catch(() => { }); }
 setTimeout(statPing, 1500); setInterval(statPing, 30000); document.addEventListener('visibilitychange', () => { if (!document.hidden) statPing(); });
 if (QA) window.__qa = () => ({ state, segI, s: +(s || 0).toFixed(1), world: curWorld, score: Math.floor(score || 0), dist: Math.floor(dist || 0), fps: +QA.fps.toFixed(1), minFps: +QA.minFps.toFixed(1), calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures, pr: renderer.getPixelRatio(), steps: QA.steps || 0, seg: QA.seg || [], stepStyle: (typeof equip !== 'undefined' && equip.step) || '', gl: renderer.getContext().getParameter(renderer.getContext().VERSION) });
 if (QA) window.__qaScene = () => { const by = {}, fr = new THREE.Frustum(), m = new THREE.Matrix4(); m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); fr.setFromProjectionMatrix(m);

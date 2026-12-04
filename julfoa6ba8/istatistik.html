@@ -40,10 +40,41 @@ td,th{padding:4px 14px 4px 0;text-align:left;font-size:12px}
 th{color:var(--ink3);font-weight:700}
 .setup{background:#2a1416;border:1px solid #6a2a2a;border-radius:18px;padding:18px 20px;margin-bottom:14px;line-height:1.55;font-size:14px}
 .setup b{color:var(--gold)}
+.gate{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse at 50% 0%,rgba(232,67,59,.28),transparent 60%),var(--bg)}
+.gate[hidden]{display:none}
+.gate form{background:var(--surf);border:1px solid var(--line);border-radius:22px;padding:28px 26px;width:100%;max-width:360px;text-align:center}
+.gate img{height:70px;margin-bottom:10px}
+.gate h2{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:24px;letter-spacing:.02em;margin-bottom:16px}
+.gate input{width:100%;font:inherit;font-size:17px;padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:#0f0813;color:var(--ink);outline:none}
+.gate input:focus{border-color:var(--bar)}
+.gate button{width:100%;margin-top:12px;font:inherit;font-weight:800;font-size:16px;padding:13px;border:0;border-radius:12px;background:var(--red);color:#fff;cursor:pointer}
+.gate .err{color:#ff8f8f;font-size:13px;min-height:18px;margin-top:10px}
+.gate label{display:flex;gap:8px;align-items:center;justify-content:center;color:var(--ink2);font-size:13px;margin-top:12px}
+body.locked .wrap{display:none}
+.out{position:absolute;right:0;font:inherit;font-size:12px;color:var(--ink3);background:none;border:1px solid var(--line);border-radius:999px;padding:4px 10px;cursor:pointer}
+.mem{display:grid;grid-template-columns:52px 72px 1fr 120px;align-items:center;gap:12px;padding:7px 0}
+.mem img{width:52px;height:52px;border-radius:50%;object-fit:cover;background:var(--surf2);border:2px solid var(--line)}
+.mem .nm{font-weight:800;font-size:15px}
+.mem .tr{height:22px;background:var(--surf2);border-radius:6px;overflow:hidden}
+.mem .fill{height:100%;background:var(--bar);border-radius:0 4px 4px 0}
+.mem .num{text-align:right;font-variant-numeric:tabular-nums}
+.mem .num b{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:24px}
+.mem .num span{color:var(--ink3);font-size:12px;display:block}
+.mem.top .nm::after{content:' ★';color:var(--gold)}
+@media (max-width:720px){.mem{grid-template-columns:44px 60px 1fr 92px;gap:8px}.mem img{width:44px;height:44px}}
 .foot{color:var(--ink3);font-size:12px;line-height:1.6;margin-top:18px}
 @media (max-width:720px){.tiles{grid-template-columns:repeat(2,1fr)}.live{font-size:92px}.hero{padding:20px}header img{height:50px}header h1{font-size:24px}.upd{display:none}}
-</style></head><body><div class="wrap">
+</style></head><body class="locked">
+<div class="gate" id="gate"><form id="gateForm" autocomplete="on">
+  <img src="assets/logo_red.png" alt="OD Band"><h2>OYUNCU SAYACI</h2>
+  <input type="password" id="pass" placeholder="Şifre" autocomplete="current-password" autofocus>
+  <button type="submit">Gir</button>
+  <label><input type="checkbox" id="remember" checked style="width:auto"> bu cihazda hatırla</label>
+  <div class="err" id="gateErr"></div>
+</form></div>
+<div class="wrap">
 <header><img src="assets/logo_red.png" alt="OD Band"><div><h1>OD RUN · OYUNCU SAYACI</h1><p>odband.love oyununun canlı istatistikleri</p></div><div class="upd" id="upd">yükleniyor…</div></header>
+<div style="position:relative;height:0"><button class="out" id="logout" style="top:-14px">çıkış</button></div>
 
 <div class="setup" id="setup" hidden></div>
 
@@ -58,6 +89,10 @@ th{color:var(--ink3);font-weight:700}
   <div class="tile"><div class="v" id="runs">–</div><div class="k">Toplam koşu</div><div class="n" id="runsN">&nbsp;</div></div>
   <div class="tile"><div class="v" id="scores">–</div><div class="k">Skor tablosuna giren</div><div class="n" id="scoresN">&nbsp;</div></div>
 </section>
+
+<section class="card"><h2>Hangi kız kaç kez seçildi?</h2><div class="note" id="memNote">Her koşuda seçilen OD Band üyesi.</div>
+  <div id="members"></div>
+  <div class="note" id="memScores" style="margin:8px 0 2px"></div></section>
 
 <section class="card"><h2>Son 30 gün · günlük oyuncu</h2><div class="note">Her çubuk o gün oyunu açan farklı cihaz sayısı. Üzerine gel: koşu sayısı da görünür.</div>
   <svg id="days" height="220" role="img" aria-label="Son 30 gün günlük oyuncu sayısı"></svg>
@@ -80,22 +115,44 @@ const $ = id => document.getElementById(id), nf = n => Number(n || 0).toLocaleSt
 const TZ = 'Europe/Istanbul', dfmt = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short', timeZone: TZ }), hfmt = new Intl.DateTimeFormat('tr-TR', { hour: '2-digit', minute: '2-digit', timeZone: TZ });
 const ymd = d => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(d);
 
-async function load() {
-  try {
-    const r = await fetch(`${LB.url}/rest/v1/rpc/od_stats`, { method: 'POST', headers: { apikey: LB.key, 'Content-Type': 'application/json' }, body: '{}' });
-    if (!r.ok) throw new Error(r.status + ' ' + (await r.text()).slice(0, 200));
-    render(await r.json()); $('setup').hidden = true;
-  } catch (e) { await fallback(e); }
-  $('upd').textContent = 'güncellendi ' + hfmt.format(new Date()) + ' · 15 sn\'de bir yenilenir';
+const NAMES = ['Eylül', 'Güneş', 'Umay', 'Sude', 'Öykü'], ROLE = ['davul', 'vokal', 'bas gitar', 'gitar', 'gitar'];
+let PASS = localStorage.getItem('od_stats_pass') || sessionStorage.getItem('od_stats_pass') || '', timer = null;
+const norm = p => p.trim().toLocaleLowerCase('tr');
+async function fetchStats(pass) {
+  const r = await fetch(`${LB.url}/rest/v1/rpc/od_stats`, { method: 'POST', headers: { apikey: LB.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_pass: pass }) });
+  if (r.ok) return { ok: true, data: await r.json() };
+  const t = await r.text(); return { ok: false, wrong: /wrong password|28P01/.test(t), missing: r.status === 404 || /PGRST202/.test(t), t };
 }
-// sayaç henüz kurulmadıysa: yalnızca skor tablosu
-async function fallback(e) {
-  const s = $('setup'); s.hidden = false;
-  s.innerHTML = '<b>Sayaç henüz kurulmadı.</b> Oyuncu ve anlık sayılar için Supabase\'de <code>supabase_oyuncu_sayaci.sql</code> bir kez çalıştırılmalı ve oyunun yeni sürümü yayına alınmalı. Şimdilik yalnızca skor tablosu verisi gösteriliyor.';
-  try { const r = await fetch(`${LB.url}/rest/v1/scores?select=name&limit=10000`, { headers: { apikey: LB.key } }); const d = await r.json();
-    $('scores').textContent = nf(d.length); $('scoresN').textContent = nf(new Set(d.map(x => x.name.trim().toLocaleLowerCase('tr'))).size) + ' farklı isim'; } catch (_) { }
+const stamp = () => $('upd').textContent = 'güncellendi ' + hfmt.format(new Date()) + " · 15 sn'de bir yenilenir";
+async function load() {
+  const res = await fetchStats(PASS);
+  if (res.ok) { render(res.data); $('setup').hidden = true; stamp(); }
+  else if (res.wrong) lock('Şifre yanlış.'); else if (res.missing) setupMsg();
+}
+function lock(msg) { clearInterval(timer); timer = null; localStorage.removeItem('od_stats_pass'); sessionStorage.removeItem('od_stats_pass'); PASS = '';
+  document.body.classList.add('locked'); $('gate').hidden = false; $('gateErr').textContent = msg || ''; $('pass').value = ''; $('pass').focus(); }
+async function unlock(p) { const res = await fetchStats(p);
+  if (!res.ok && !res.missing) return lock(res.wrong ? 'Şifre yanlış.' : 'Bağlanılamadı, tekrar dene.');
+  PASS = p; ($('remember').checked ? localStorage : sessionStorage).setItem('od_stats_pass', p);
+  document.body.classList.remove('locked'); $('gate').hidden = true;
+  if (res.ok) { render(res.data); $('setup').hidden = true; stamp(); } else setupMsg();
+  if (!timer) timer = setInterval(load, 15000); }
+function setupMsg() { const s = $('setup'); s.hidden = false; s.innerHTML = "<b>Sayaç güncellemesi henüz kurulmadı.</b> Supabase'de <code>supabase_sayac_guncelleme.sql</code> bir kez çalıştırılmalı."; }
+$('gateForm').onsubmit = e => { e.preventDefault(); const p = norm($('pass').value); if (p) unlock(p); };
+$('logout').onclick = () => lock('');
+function members(s) {
+  const m = s.members || {}, mt = s.members_today || {}, tot = NAMES.reduce((a, _, i) => a + (+m[i] || 0), 0), max = Math.max(1, ...NAMES.map((_, i) => +m[i] || 0));
+  const order = NAMES.map((n, i) => i).sort((a, b) => (+m[b] || 0) - (+m[a] || 0));
+  $('members').innerHTML = order.map((i, k) => { const n = +m[i] || 0;
+    return `<div class="mem${k === 0 && n ? ' top' : ''}"><img src="assets/portre/p${i + 1}.png" alt=""><div><div class="nm">${NAMES[i]}</div><div style="color:var(--ink3);font-size:12px">${ROLE[i]}</div></div>
+      <div class="tr" title="${NAMES[i]}: ${nf(n)} koşu"><div class="fill" style="width:${(n / max * 100).toFixed(1)}%"></div></div>
+      <div class="num"><b>${nf(n)}</b> <span>%${tot ? Math.round(n / tot * 100) : 0} · bugün ${nf(+mt[i] || 0)}</span></div></div>`; }).join('');
+  $('memNote').textContent = tot ? `Her koşuda seçilen OD Band üyesi · toplam ${nf(tot)} koşu` + (s.members_since ? ` (${dfmt.format(new Date(s.members_since + 'T12:00:00'))} itibarıyla)` : '') : 'Her koşuda seçilen OD Band üyesi. Sayım yeni başladı, ilk koşular gelince burada görünecek.';
+  const sm = s.score_members || {}, st = NAMES.reduce((a, _, i) => a + (+sm[i] || 0), 0);
+  $('memScores').textContent = st ? 'Skor tablosuna girenlerin seçtiği kız (sayaçtan öncesi dahil): ' + NAMES.map((n, i) => [n, +sm[i] || 0]).sort((a, b) => b[1] - a[1]).map(([n, v]) => `${n} %${Math.round(v / st * 100)}`).join(' · ') : '';
 }
 function render(s) {
+  members(s);
   $('live').textContent = nf(s.live);
   $('liveSub').textContent = s.live ? `${nf(s.live_running)} kişi şu an koşuda, diğerleri menüde` : 'şu an oyunu açık tutan kimse yok';
   $('players').textContent = nf(s.players); $('playersN').textContent = s.players ? `%${Math.round(100 * s.mobile / s.players)} telefondan` : 'farklı cihaz';
@@ -127,5 +184,6 @@ function bars(svg, data, val, tipHtml, xlab) {
     r.onmouseleave = () => { tip.style.opacity = 0; r.setAttribute('fill', 'transparent'); }; });
 }
 function niceStep(max) { const raw = max / 4, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p; return Math.max(1, (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p); }
-load(); setInterval(load, 15000); addEventListener('resize', () => load());
+if (PASS) unlock(PASS); else lock('');
+addEventListener('resize', () => { if (PASS) load(); });
 </script></body></html>
