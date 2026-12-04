@@ -1224,7 +1224,7 @@ const shield = new THREE.Mesh(new THREE.SphereGeometry(1.15, 32, 20), new THREE.
 shield.visible = false;
 
 // ------------------------------------------------------------------ state
-let state = 'loading', sel = +(localStorage.getItem('od3_sel') ?? 2) || 0;
+let state = 'loading', sel = Math.floor(Math.random() * NGIRLS);   // her açılışta rastgele kız (meydan okuma linki kendi kızını seçer)
 let player = null, menuGirls = [], friends = [], downT = 0, downReason = '', fallen = { x: 0, z: 0, yaw: 0 };
 const COMBO_WIN = 2.6; let combo = 0, comboT = 0, comboMult = 1, comboBest = 0;
 function comboBreak() { if (combo >= 10) showMsg('KOMBO BİTTİ', .9); combo = 0; comboT = 0; comboMult = 1; }
